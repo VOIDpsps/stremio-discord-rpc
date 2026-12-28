@@ -21,7 +21,21 @@ const (
 	cmdReloadConfig
 	cmdDiagnose
 	cmdQuit
+
+	// cmdSetLang+0 sets "auto"; cmdSetLang+1+i sets supportedLangs[i].
+	cmdSetLang command = 100
 )
+
+// langCommand returns the command that selects lang ("auto" or one of
+// supportedLangs).
+func langCommand(lang string) command {
+	for i, l := range supportedLangs {
+		if l == lang {
+			return cmdSetLang + 1 + command(i)
+		}
+	}
+	return cmdSetLang
+}
 
 // Status is what the tray shows and what status.json contains (the
 // diagnostics read it to tell what the running instance is doing).
@@ -79,7 +93,7 @@ func NewApp(cfg Config, cfgPath string) *App {
 		discord:   NewDiscord(cfg.ClientID, cfg.StrictDiscordPipe),
 		cdp:       NewCDP(cfg.CDPPort, cfg.TrustedHosts),
 		meta:      NewCinemeta(),
-		tmdb:      NewTMDB(cfg.TMDB),
+		tmdb:      NewTMDB(tmdbConfig(&cfg)),
 		tracker:   NewTracker(),
 		cmds:      make(chan command, 8),
 		reanchor:  stoppedTimer(),
@@ -185,7 +199,7 @@ func (a *App) handle(c command) bool {
 	case cmdReloadConfig:
 		cfg, err := loadConfig(a.cfgPath)
 		if err != nil {
-			notifyFn("config.json inválido: " + err.Error())
+			notifyFn(T(mConfigInvalid, err))
 			return false
 		}
 		a.apply(cfg)
@@ -193,6 +207,14 @@ func (a *App) handle(c command) bool {
 	case cmdDiagnose:
 		go func() { notifyFn(formatDiagnosis(runDiagnosis(a.Config(), a.dir, true))) }()
 		return false
+	default:
+		if i := int(c - cmdSetLang); i >= 0 && i <= len(supportedLangs) {
+			lang := "auto"
+			if i > 0 {
+				lang = supportedLangs[i-1]
+			}
+			a.setLanguage(lang)
+		}
 	}
 	a.refresh()
 	return false
@@ -212,10 +234,27 @@ func (a *App) toggle(field func(*Config) *bool, name string) {
 		*field(&a.cfg) = !*f
 		a.mu.Unlock()
 		logf("não foi possível salvar %s: %v", name, err)
-		go notifyFn("Não foi possível salvar config.json (" + err.Error() + ").\nA alteração foi desfeita.")
+		go notifyFn(T(mSaveFailed, err))
 		return
 	}
 	logf("%s: %v", name, *field(&cfg))
+}
+
+// setLanguage switches the card and interface language and persists it; if
+// config.json cannot be written the old language is kept and the user told.
+func (a *App) setLanguage(lang string) {
+	a.mu.Lock()
+	cfg := a.cfg
+	a.mu.Unlock()
+	old := cfg.Language
+	cfg.Language = lang
+	if err := saveConfig(a.cfgPath, cfg); err != nil {
+		logf("não foi possível salvar o idioma: %v", err)
+		go notifyFn(T(mSaveFailed, err))
+		return
+	}
+	a.apply(cfg)
+	logf("idioma: %s → %s (%s)", old, lang, resolveLang(lang))
 }
 
 // apply swaps in a new config, rebuilding clients whose settings changed.
@@ -233,8 +272,9 @@ func (a *App) apply(cfg Config) {
 		a.cdp.Close()
 		a.cdp = NewCDP(cfg.CDPPort, cfg.TrustedHosts)
 	}
-	if cfg.TMDB != old.TMDB {
-		a.tmdb = NewTMDB(cfg.TMDB)
+	setUILang(cfg.Language)
+	if tmdbConfig(&cfg) != tmdbConfig(&old) {
+		a.tmdb = NewTMDB(tmdbConfig(&cfg))
 		if a.tmdb != nil {
 			a.tmdb.notify = a.metaReady
 		}
@@ -247,7 +287,7 @@ func (a *App) refresh() {
 
 	if now.Before(a.pausedUntil) {
 		a.discord.Close()
-		a.setStatus(cfg, nil, "Pausado por você até "+a.pausedUntil.Format("15:04"))
+		a.setStatus(cfg, nil, T(mStatusPausedUntil, a.pausedUntil.Format("15:04")))
 		return
 	}
 
@@ -282,7 +322,7 @@ func (a *App) refresh() {
 		a.tracker.stremioClosed()
 		// Nothing to show: drop the Discord connection so the card goes away.
 		a.discord.Close()
-		a.setStatus(cfg, nil, "Aguardando o Stremio")
+		a.setStatus(cfg, nil, T(mStatusWaiting))
 		return
 	}
 	a.failures = 0
@@ -359,9 +399,9 @@ func deref(b *bool) any {
 func summarize(st *PlayerState, act *Activity, d *Discord) string {
 	switch {
 	case !d.Connected():
-		return "Stremio aberto · Discord não encontrado"
+		return T(mStatusNoDiscord)
 	case act == nil:
-		return "Stremio aberto · presença oculta"
+		return T(mStatusHidden)
 	case st.Route == "player":
 		s := act.Details
 		if act.State != "" {
@@ -369,7 +409,7 @@ func summarize(st *PlayerState, act *Activity, d *Discord) string {
 		}
 		return s
 	}
-	return "No menu do Stremio"
+	return T(mStatusMenu)
 }
 
 func (a *App) setStatus(cfg Config, st *PlayerState, summary string) {
@@ -429,7 +469,7 @@ func (a *App) setStatus(cfg Config, st *PlayerState, summary string) {
 func (s Status) Tooltip() string {
 	t := fmt.Sprintf("StremioRPC %s\n%s", s.Version, s.Summary)
 	if s.Privacy {
-		t += "\n(modo privacidade)"
+		t += "\n" + T(mTooltipPrivacy)
 	}
 	// NOTIFYICONDATA.szTip holds 128 UTF-16 units.
 	if r := []rune(t); len(r) > 120 {

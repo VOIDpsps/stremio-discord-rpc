@@ -150,7 +150,7 @@ func TestConfigRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.PollInterval != 5 || c.Text.Paused != "Paused" || c.Text.Playing != "Assistindo" || c.CDPPort != 9339 {
+	if c.PollInterval != 5 || c.Text.Paused != "Paused" || textsFor(&c).Playing != "Assistindo" || textsFor(&c).Paused != "Paused" || c.CDPPort != 9339 {
 		t.Fatalf("%+v", c)
 	}
 }

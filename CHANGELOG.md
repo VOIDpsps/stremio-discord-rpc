@@ -5,6 +5,14 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Novo
+- **7 idiomas:** português, inglês, espanhol, francês, alemão, italiano e japonês no card do Discord, na bandeja, nos avisos de instalação e no diagnóstico.
+  - O idioma segue o do Windows (`"language": "auto"`) e pode ser trocado pelo submenu **Idioma** da bandeja, sem reiniciar.
+  - Os títulos do TMDB seguem o idioma escolhido, a menos que `tmdb.language` esteja preenchido.
+  - Os textos do card (`text.*`) ficam vazios no `config.json` e usam o padrão do idioma; preencha só o que quiser personalizar. Os padrões em português gravados pelas versões anteriores são limpos automaticamente.
+  - O log continua em português, para facilitar o suporte.
+- README em inglês (`README.en.md`).
+
 ## [2.3.0] - 2026-12-28
 
 Primeira versão publicada no GitHub, depois de uma revisão completa e de uma auditoria pré-release.

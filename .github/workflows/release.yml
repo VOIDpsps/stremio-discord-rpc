@@ -67,7 +67,7 @@ jobs:
         run: |
           NAME="StremioRPC-${TAG}-windows-x64"
           mkdir "$NAME"
-          cp StremioRPC.exe scripts/*.bat README.md CHANGELOG.md LICENSE "$NAME/"
+          cp StremioRPC.exe scripts/*.bat README.md README.en.md CHANGELOG.md LICENSE "$NAME/"
           zip -r "$NAME.zip" "$NAME"
           sha256sum StremioRPC.exe "$NAME.zip" > SHA256SUMS.txt
           cat SHA256SUMS.txt

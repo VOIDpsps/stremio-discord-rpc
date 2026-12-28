@@ -138,6 +138,7 @@ func abs64(v int64) int64 {
 
 // BuildPlayer creates the activity for the player screen. nil = clear.
 func BuildPlayer(cfg *Config, s *PlayerState, tr *Tracker, now time.Time) *Activity {
+	tx := textsFor(cfg)
 	tr.menuSince = time.Time{}
 	tr.duration(s)
 	paused := tr.isPaused(s, now)
@@ -172,10 +173,10 @@ func BuildPlayer(cfg *Config, s *PlayerState, tr *Tracker, now time.Time) *Activ
 	a := &Activity{
 		Type:              activityWatching,
 		StatusDisplayType: statusDisplay(cfg.StatusDisplay),
-		Details:           fit(render(cfg.Text.Details, vars), 128, "Stremio"),
+		Details:           fit(render(tx.Details, vars), 128, "Stremio"),
 		Assets: &Assets{
 			LargeImage: imageOr(s.Poster, cfg.Images.Logo),
-			LargeText:  fit(render(cfg.Text.LargeText, vars), 128, ""),
+			LargeText:  fit(render(tx.LargeText, vars), 128, ""),
 		},
 	}
 	if cfg.ActivityName != "" {
@@ -187,7 +188,7 @@ func BuildPlayer(cfg *Config, s *PlayerState, tr *Tracker, now time.Time) *Activ
 
 	switch {
 	case s.Type != "series":
-		a.State = fit(render(cfg.Text.StateMovie, vars), 128, "")
+		a.State = fit(render(tx.StateMovie, vars), 128, "")
 	default:
 		a.State = fit(seriesState(cfg, s, vars), 128, "")
 		if cfg.ShowEpisodeProgress && s.Episode > 0 && s.SeasonEps >= s.Episode {
@@ -197,9 +198,9 @@ func BuildPlayer(cfg *Config, s *PlayerState, tr *Tracker, now time.Time) *Activ
 
 	if paused {
 		a.Assets.SmallImage = cfg.Images.Paused
-		a.Assets.SmallText = fit(render(cfg.Text.Paused, vars), 128, "Pausado")
+		a.Assets.SmallText = fit(render(tx.Paused, vars), 128, msgIn(resolveLang(cfg.Language), mPausedShort))
 		if s.Time <= 0 { // position unknown: no "--:--"
-			a.Assets.SmallText = "Pausado"
+			a.Assets.SmallText = msgIn(resolveLang(cfg.Language), mPausedShort)
 		}
 		// Discord always shows a running clock; without timestamps it counts
 		// time since the pause. Anchor it to the playback position instead.
@@ -212,7 +213,7 @@ func BuildPlayer(cfg *Config, s *PlayerState, tr *Tracker, now time.Time) *Activ
 			small = imageOr(s.Thumbnail, cfg.Images.Logo)
 		}
 		a.Assets.SmallImage = small
-		a.Assets.SmallText = fit(cfg.Text.Playing, 128, "")
+		a.Assets.SmallText = fit(tx.Playing, 128, "")
 		a.Timestamps = tr.timestamps(cfg.TimeDisplay, s, now, 3000)
 	}
 
@@ -231,13 +232,13 @@ func BuildPlayer(cfg *Config, s *PlayerState, tr *Tracker, now time.Time) *Activ
 	if cfg.ShowButtons {
 		switch {
 		case imdbURL(s.ID) != "":
-			a.Buttons = append(a.Buttons, Button{Label: fit(cfg.Text.ButtonInfo, 32, "IMDb"), URL: info})
+			a.Buttons = append(a.Buttons, Button{Label: fit(tx.ButtonInfo, 32, "IMDb"), URL: info})
 		case animeLink != "":
-			label := render(cfg.Text.ButtonAnime, map[string]string{"{site}": site})
+			label := render(tx.ButtonAnime, map[string]string{"{site}": site})
 			a.Buttons = append(a.Buttons, Button{Label: fit(label, 32, site), URL: animeLink})
 		}
 		if stremio != "" {
-			a.Buttons = append(a.Buttons, Button{Label: fit(cfg.Text.ButtonStremio, 32, "Stremio"), URL: stremio})
+			a.Buttons = append(a.Buttons, Button{Label: fit(tx.ButtonStremio, 32, "Stremio"), URL: stremio})
 		}
 	}
 	return a
@@ -245,15 +246,16 @@ func BuildPlayer(cfg *Config, s *PlayerState, tr *Tracker, now time.Time) *Activ
 
 // buildPrivate is the privacy-mode activity: no title, art or links.
 func buildPrivate(cfg *Config, paused bool, tr *Tracker, now time.Time) *Activity {
+	tx := textsFor(cfg)
 	a := &Activity{
 		Type:              activityWatching,
 		StatusDisplayType: statusDisplay("name"),
-		Details:           fit(cfg.Text.Privacy, 128, "Stremio"),
+		Details:           fit(tx.Privacy, 128, "Stremio"),
 		Assets:            &Assets{LargeImage: cfg.Images.Logo, LargeText: "Stremio"},
 	}
 	if paused {
 		a.Assets.SmallImage = cfg.Images.Paused
-		a.Assets.SmallText = "Pausado" // no position: text.paused may hold {position}
+		a.Assets.SmallText = msgIn(resolveLang(cfg.Language), mPausedShort) // no position: text.paused may hold {position}
 	}
 	// Same clock playing or paused: time in Stremio. Without timestamps
 	// Discord would count from the pause instead.
@@ -265,6 +267,7 @@ func buildPrivate(cfg *Config, paused bool, tr *Tracker, now time.Time) *Activit
 
 // BuildMenu creates the activity for any non-player screen. nil = clear.
 func BuildMenu(cfg *Config, s *PlayerState, tr *Tracker, now time.Time) *Activity {
+	tx := textsFor(cfg)
 	tr.reset()
 	if !cfg.ShowInMenu {
 		return nil
@@ -278,14 +281,14 @@ func BuildMenu(cfg *Config, s *PlayerState, tr *Tracker, now time.Time) *Activit
 	a := &Activity{
 		Type:              activityWatching,
 		StatusDisplayType: statusDisplay("name"),
-		Details:           fit(cfg.Text.MenuDetails, 128, "Stremio"),
-		State:             fit(cfg.Text.MenuState, 128, ""),
+		Details:           fit(tx.MenuDetails, 128, "Stremio"),
+		State:             fit(tx.MenuState, 128, ""),
 		Timestamps:        menuTimestamps(tr),
 		Assets:            &Assets{LargeImage: cfg.Images.Logo, LargeText: "Stremio"},
 	}
 	p := &cfg.Privacy
 	if s != nil && s.Route == "detail" && s.Name != "" && !p.Enabled && !p.hiddenType(s.Type) && !p.blacklisted(s.ID, s.Name) {
-		a.Details = fit(cfg.Text.DetailPage, 128, "Stremio")
+		a.Details = fit(tx.DetailPage, 128, "Stremio")
 		a.State = fit(s.Name, 128, "")
 		a.Assets.LargeImage = imageOr(s.Poster, cfg.Images.Logo)
 		a.Assets.LargeText = fit(s.Name, 128, "")
@@ -304,13 +307,14 @@ func menuTimestamps(tr *Tracker) *Timestamps {
 }
 
 func seriesState(cfg *Config, s *PlayerState, vars map[string]string) string {
+	tx := textsFor(cfg)
 	switch {
 	case s.Season == 0 && s.Episode == 0:
 		return firstNonEmpty(s.EpisodeName, s.Title)
 	case s.Season == 0:
-		return render(cfg.Text.StateAnime, vars)
+		return render(tx.StateAnime, vars)
 	}
-	return render(cfg.Text.StateSeries, vars)
+	return render(tx.StateSeries, vars)
 }
 
 func templateVars(s *PlayerState) map[string]string {

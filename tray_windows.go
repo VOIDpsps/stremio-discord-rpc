@@ -5,6 +5,7 @@ package main
 import (
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -80,7 +81,10 @@ const (
 	menuOpenLog
 	menuDiagnose
 	menuQuit
+	menuLang = 1000 // menuLang+0 = automatic, menuLang+1+i = supportedLangs[i]
 )
+
+const mfPopup = 0x10
 
 type notifyIconData struct {
 	CbSize           uint32
@@ -298,19 +302,32 @@ func (t *Tray) showMenu() {
 	add(mfString|mfGrayed, 0, truncateRunes(st.Summary, 60))
 	add(mfSeparator, 0, "")
 	if st.PausedByYou {
-		add(mfString, menuPause, "Retomar Rich Presence")
+		add(mfString, menuPause, T(mTrayResume))
 	} else {
-		add(mfString, menuPause, "Pausar por 1 hora")
+		add(mfString, menuPause, T(mTrayPause1h))
 	}
-	add(mfString|check(st.Privacy), menuPrivacy, "Modo privacidade")
-	add(mfString|check(st.ShowInMenu), menuShowMenu, "Mostrar quando estiver no menu")
+	add(mfString|check(st.Privacy), menuPrivacy, T(mTrayPrivacy))
+	add(mfString|check(st.ShowInMenu), menuShowMenu, T(mTrayShowInMenu))
+
+	// Language submenu: automatic + each language in its own name.
+	sub, _, _ := procCreatePopupMenu.Call() // owned by m once appended
+	cur := t.app.Config().Language
+	auto := strings.EqualFold(cur, "auto") || cur == ""
+	procAppendMenuW.Call(sub, mfString|check(auto), menuLang, uintptr(unsafe.Pointer(u16(T(mTrayLangAuto)))))
+	procAppendMenuW.Call(sub, mfSeparator, 0, uintptr(unsafe.Pointer(u16(""))))
+	for i, l := range supportedLangs {
+		procAppendMenuW.Call(sub, mfString|check(!auto && strings.EqualFold(cur, l)),
+			uintptr(menuLang+1+i), uintptr(unsafe.Pointer(u16(langNames[l]))))
+	}
+	add(mfPopup, sub, T(mTrayLanguage)+" ("+langNames[currentLang()]+")")
+
 	add(mfSeparator, 0, "")
-	add(mfString, menuOpenConfig, "Abrir configurações")
-	add(mfString, menuReload, "Recarregar configurações")
-	add(mfString, menuOpenLog, "Abrir log")
-	add(mfString, menuDiagnose, "Diagnóstico…")
+	add(mfString, menuOpenConfig, T(mTrayOpenConfig))
+	add(mfString, menuReload, T(mTrayReload))
+	add(mfString, menuOpenLog, T(mTrayOpenLog))
+	add(mfString, menuDiagnose, T(mTrayDiagnose))
 	add(mfSeparator, 0, "")
-	add(mfString, menuQuit, "Sair")
+	add(mfString, menuQuit, T(mTrayQuit))
 
 	var pt struct{ X, Y int32 }
 	procGetCursorPos.Call(uintptr(unsafe.Pointer(&pt)))
@@ -336,6 +353,10 @@ func (t *Tray) showMenu() {
 		t.app.Send(cmdDiagnose)
 	case menuQuit:
 		t.app.Send(cmdQuit)
+	default:
+		if i := int(cmd) - menuLang; i >= 0 && i <= len(supportedLangs) {
+			t.app.Send(cmdSetLang + command(i))
+		}
 	}
 }
 

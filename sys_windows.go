@@ -320,7 +320,7 @@ func openPath(path string) {
 	n, _, _ := procGetSystemDirectoryW.Call(uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
 	notepad := filepath.Join(filepath.Dir(syscall.UTF16ToString(buf[:n])), "notepad.exe")
 	if err := exec.Command(notepad, path).Start(); err != nil {
-		notify("Não foi possível abrir " + path + ": " + err.Error())
+		notify(T(mOpenFailed, path, err))
 	}
 }
 

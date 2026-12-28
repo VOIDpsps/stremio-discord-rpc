@@ -88,7 +88,7 @@ func TestPresenceFeatures(t *testing.T) {
 	// Blacklist by id (privacy) and by title (hide).
 	c = base
 	c.Privacy.Blacklist = []string{"tt0903747"}
-	if a := BuildPlayer(&c, playing("tt0903747", "tt0903747:2:3"), NewTracker(), now); a == nil || a.Details != c.Text.Privacy {
+	if a := BuildPlayer(&c, playing("tt0903747", "tt0903747:2:3"), NewTracker(), now); a == nil || a.Details != textsFor(&c).Privacy {
 		t.Fatalf("blacklist privacy: %+v", a)
 	}
 	c.Privacy.Blacklist = []string{"breaking"}
@@ -99,7 +99,7 @@ func TestPresenceFeatures(t *testing.T) {
 	// Hidden type.
 	c = base
 	c.Privacy.HideTypes = []string{"series"}
-	if a := BuildPlayer(&c, playing("tt0903747", "tt0903747:2:3"), NewTracker(), now); a.Details != c.Text.Privacy {
+	if a := BuildPlayer(&c, playing("tt0903747", "tt0903747:2:3"), NewTracker(), now); a.Details != textsFor(&c).Privacy {
 		t.Fatalf("hide type: %+v", a)
 	}
 

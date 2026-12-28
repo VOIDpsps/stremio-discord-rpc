@@ -26,3 +26,5 @@ func instanceRunning() bool        { return false }
 func policyValue() (string, error) { return "", errUnsupported }
 func openPath(string)              {}
 func launchStremio(int) error      { return errUnsupported }
+
+func systemLanguage() string { return systemLanguageFromEnv() }

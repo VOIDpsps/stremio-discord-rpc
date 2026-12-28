@@ -27,9 +27,9 @@ func runDiagnosis(cfg Config, dir string, inProcess bool) []check {
 	// 1. Registry (WebView2 policy) — only meaningful on Windows.
 	if val, err := policyValue(); err == nil {
 		want := fmt.Sprintf("--remote-debugging-port=%d", cfg.CDPPort)
-		add("Registro do WebView2", strings.Contains(val, want), "%s", firstNonEmpty(val, "(vazio)"))
+		add(T(mDiagRegistry), strings.Contains(val, want), "%s", firstNonEmpty(val, T(mDiagEmpty)))
 	} else if err != errUnsupported {
-		add("Registro do WebView2", false, "não configurado — rode install.bat (%v)", err)
+		add(T(mDiagRegistry), false, "%s", T(mDiagRegMissing, err))
 	}
 
 	// 2. DevTools endpoint.
@@ -37,28 +37,27 @@ func runDiagnosis(cfg Config, dir string, inProcess bool) []check {
 	defer cdp.Close()
 	browser, err := cdp.Version()
 	if err != nil {
-		add("Porta de depuração", false, "127.0.0.1:%d não responde — o Stremio está aberto? Foi reiniciado depois do install? (%v)", cfg.CDPPort, err)
+		add(T(mDiagPort), false, "%s", T(mDiagPortDown, cfg.CDPPort, err))
 		return finishDiagnosis(out, cfg, dir, inProcess)
 	}
-	add("Porta de depuração", true, "127.0.0.1:%d · %s", cfg.CDPPort, browser)
+	add(T(mDiagPort), true, "127.0.0.1:%d · %s", cfg.CDPPort, browser)
 
 	// 3. Stremio page.
 	targets, err := cdp.listTargets()
 	t := pickTarget(targets, cfg.TrustedHosts)
 	if err != nil || t == nil {
-		detail := fmt.Sprintf("nenhuma página confiável entre %d alvos", len(targets))
+		detail := T(mDiagNoTrusted, len(targets))
 		if u := untrustedPages(targets, cfg.TrustedHosts); len(u) > 0 {
-			detail += " · ignoradas (não confiáveis): " + strings.Join(u, ", ") +
-				" — se uma delas for mesmo o Stremio, adicione o domínio em trusted_hosts"
+			detail += T(mDiagIgnored, strings.Join(u, ", "))
 		}
-		add("Página do Stremio", false, "%s", detail)
+		add(T(mDiagPage), false, "%s", detail)
 		return finishDiagnosis(out, cfg, dir, inProcess)
 	}
 	if !loopbackWS(t.WebSocketDebuggerURL, cfg.CDPPort) {
-		add("Página do Stremio", false, "endereço de depuração suspeito: %s", cleanText(t.WebSocketDebuggerURL))
+		add(T(mDiagPage), false, "%s", T(mDiagSuspicious, cleanText(t.WebSocketDebuggerURL)))
 		return finishDiagnosis(out, cfg, dir, inProcess)
 	}
-	add("Página do Stremio", true, "%s", cleanText(t.URL))
+	add(T(mDiagPage), true, "%s", cleanText(t.URL))
 
 	// 4. Stremio API + hook.
 	var probe struct {
@@ -75,19 +74,19 @@ func runDiagnosis(cfg Config, dir string, inProcess bool) []check {
 	})()`, &probe)
 	switch {
 	case err != nil:
-		add("API do Stremio", false, "%v", err)
+		add(T(mDiagAPI), false, "%v", err)
 	case !probe.Transport:
-		add("API do Stremio", false, "core não encontrado (stremio-web mudou?) — título/pôster virão do Cinemeta, sem barra de tempo")
+		add(T(mDiagAPI), false, "%s", T(mDiagNoCore))
 	default:
-		add("API do Stremio", true, "core disponível · tela atual: %s", probe.Route)
+		add(T(mDiagAPI), true, "%s", T(mDiagCoreOK, probe.Route))
 	}
 	if err == nil {
 		if probe.Hook {
-			add("Eventos em tempo real", true, "hook instalado na página")
+			add(T(mDiagHook), true, "%s", T(mDiagHookOK))
 		} else if inProcess || !instanceRunning() {
-			add("Eventos em tempo real", false, "hook ainda não instalado (usando leitura periódica)")
+			add(T(mDiagHook), false, "%s", T(mDiagHookPending))
 		} else {
-			add("Eventos em tempo real", false, "hook não encontrado na página")
+			add(T(mDiagHook), false, "%s", T(mDiagHookMissing))
 		}
 	}
 
@@ -95,14 +94,14 @@ func runDiagnosis(cfg Config, dir string, inProcess bool) []check {
 	if err == nil && probe.Route == "player" {
 		var st PlayerState
 		if err := cdp.Evaluate(collectJS, &st); err != nil {
-			add("Leitura do player", false, "%v", err)
+			add(T(mDiagPlayer), false, "%v", err)
 		} else {
 			sanitizeState(&st)
 			paused := "?"
 			if st.Paused != nil {
-				paused = map[bool]string{true: "pausado", false: "tocando"}[*st.Paused]
+				paused = map[bool]string{true: T(mDiagPaused), false: T(mDiagPlaying)}[*st.Paused]
 			}
-			add("Leitura do player", st.Core && st.ID != "", "%s %s (%s) · %s / %s · %s",
+			add(T(mDiagPlayer), st.Core && st.ID != "", "%s %s (%s) · %s / %s · %s",
 				st.Type, firstNonEmpty(st.Name, st.ID), st.VideoID,
 				clock(st.Time), clock(st.Duration), paused)
 		}
@@ -121,9 +120,9 @@ func finishDiagnosis(out []check, cfg Config, dir string, inProcess bool) []chec
 		}
 	}
 	if found >= 0 {
-		out = append(out, check{"Discord", true, fmt.Sprintf("IPC encontrado (discord-ipc-%d)", found)})
+		out = append(out, check{T(mDiagDiscord), true, T(mDiagIPC, found)})
 	} else {
-		out = append(out, check{"Discord", false, "Discord não está aberto (o app de desktop é obrigatório)"})
+		out = append(out, check{T(mDiagDiscord), false, T(mDiagNoDiscord)})
 	}
 
 	// 7. Running instance (status.json).
@@ -135,18 +134,18 @@ func finishDiagnosis(out []check, cfg Config, dir string, inProcess bool) []chec
 	}
 	switch {
 	case !running:
-		out = append(out, check{"StremioRPC em execução", false, "nenhuma instância rodando — abra o StremioRPC.exe"})
+		out = append(out, check{T(mDiagInstance), false, T(mDiagNotRunning)})
 	case err != nil:
-		out = append(out, check{"StremioRPC em execução", true, "rodando (sem status.json ainda)"})
+		out = append(out, check{T(mDiagInstance), true, T(mDiagNoStatus)})
 	default:
-		detail := fmt.Sprintf("v%s · %s (atualizado %s)", st.Version, st.Summary, st.UpdatedAt.Format("15:04:05"))
+		detail := T(mDiagStatus, st.Version, st.Summary, st.UpdatedAt.Format("15:04:05"))
 		if st.LastError != "" {
-			detail += " · último erro do Discord: " + st.LastError
+			detail += T(mDiagLastErr, st.LastError)
 		}
-		out = append(out, check{"StremioRPC em execução", st.LastError == "", detail})
+		out = append(out, check{T(mDiagInstance), st.LastError == "", detail})
 		if st.Activity != nil {
 			b, _ := json.Marshal(st.Activity)
-			out = append(out, check{"Última atividade enviada", true, string(b)})
+			out = append(out, check{T(mDiagLastActivity), true, string(b)})
 		}
 	}
 	return out
@@ -154,7 +153,7 @@ func finishDiagnosis(out []check, cfg Config, dir string, inProcess bool) []chec
 
 func formatDiagnosis(checks []check) string {
 	var b strings.Builder
-	b.WriteString("Diagnóstico do StremioRPC " + version + "\n\n")
+	b.WriteString(T(mDiagTitle, version) + "\n\n")
 	okAll := true
 	for _, c := range checks {
 		mark := "✔"
@@ -164,7 +163,7 @@ func formatDiagnosis(checks []check) string {
 		fmt.Fprintf(&b, "%s %s: %s\n", mark, c.Name, c.Detail)
 	}
 	if okAll {
-		b.WriteString("\nTudo certo.")
+		b.WriteString("\n" + T(mDiagAllOK))
 	}
 	return b.String()
 }

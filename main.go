@@ -66,6 +66,7 @@ func main() {
 		logf("config.json inválido (%v) — usando padrões", err)
 	}
 	debugOn.Store(cfg.Debug || *console)
+	setUILang(cfg.Language)
 
 	switch {
 	case *diagnose:
@@ -75,9 +76,9 @@ func main() {
 		return
 	case *stop:
 		if signalStop() {
-			fmt.Println("Sinal de parada enviado.")
+			fmt.Println(T(mStopSent))
 		} else {
-			fmt.Println("Nenhuma instância em execução.")
+			fmt.Println(T(mStopNone))
 		}
 		return
 	case *install:
@@ -85,9 +86,9 @@ func main() {
 		return
 	case *shortcut && !elevated:
 		if err := createShortcuts(); err != nil {
-			fail("Não foi possível criar o atalho: %v", err)
+			fail("%s", T(mShortcutFailed, err))
 		}
-		notify("Atalho \"Stremio (Discord)\" criado na Área de Trabalho e no Menu Iniciar.")
+		notify(T(mShortcutCreated))
 		return
 	case *uninstall:
 		uninstallFlow(elevated, *elevatedStep)
@@ -95,14 +96,13 @@ func main() {
 	}
 
 	if elevated {
-		notify("O StremioRPC não deve ser executado como administrador.\n\n" +
-			"Abra-o normalmente (duplo clique, sem \"Executar como administrador\").")
+		notify(T(mNoAdmin))
 		os.Exit(1)
 	}
 
 	if *launch {
 		if err := launchStremio(cfg.CDPPort); err != nil {
-			fail("Não foi possível abrir o Stremio: %v", err)
+			fail("%s", T(mLaunchFailed, err))
 		}
 		return
 	}
@@ -135,7 +135,7 @@ func installFlow(cfg Config, elevated, step bool) {
 	err := doInstall(cfg.CDPPort, cfg.RunMode)
 	if step { // we are the UAC copy: report through the exit code only
 		if err != nil {
-			notify("Falha na instalação: " + err.Error())
+			notify(T(mInstallFailed, err))
 			os.Exit(1)
 		}
 		os.Exit(0)
@@ -143,7 +143,7 @@ func installFlow(cfg Config, elevated, step bool) {
 	if err != nil && isAccessDenied(err) && !elevated {
 		code, uerr := runElevated("--install --elevated-step")
 		if uerr != nil {
-			fail("Instalação cancelada: %v", uerr)
+			fail("%s", T(mInstallCancelled, uerr))
 		}
 		if code != 0 {
 			os.Exit(1) // the elevated copy already showed the error
@@ -151,34 +151,29 @@ func installFlow(cfg Config, elevated, step bool) {
 		err = nil
 	}
 	if err != nil {
-		fail("Falha na instalação: %v", err)
+		fail("%s", T(mInstallFailed, err))
 	}
 	if cfg.RunMode == "launch" {
 		if !elevated {
 			if err := createShortcuts(); err != nil {
-				fail("Não foi possível criar o atalho: %v", err)
+				fail("%s", T(mShortcutFailed, err))
 			}
 		}
-		notify("Instalado no modo atalho!\n\nAbra o Stremio pelo atalho \"Stremio (Discord)\" " +
-			"(Área de Trabalho / Menu Iniciar). O StremioRPC abre e fecha junto com ele " +
-			"e não fica nada rodando em segundo plano.\n\nDica: fixe esse atalho na barra de tarefas " +
-			"no lugar do Stremio.")
+		notify(T(mInstalledLaunch))
 		return
 	}
 	if elevated {
 		// Started "as administrator": don't launch the app elevated.
-		notify("Instalado!\n\nFeche o Stremio por completo e abra de novo.\n" +
-			"Depois abra o StremioRPC.exe normalmente (sem administrador) — " +
-			"ele também iniciará sozinho no próximo login.")
+		notify(T(mInstalledElevated))
 		return
 	}
-	how := "O StremioRPC fica em espera, sem ícone e sem conexões, e só ativa enquanto o Stremio estiver aberto."
+	how := T(mHowAuto)
 	if cfg.RunMode == "always" {
-		how = "O StremioRPC fica sempre ativo (run_mode \"always\") e inicia junto com o Windows."
+		how = T(mHowAlways)
 	}
-	msg := "Instalado!\n\nFeche o Stremio completamente (inclusive na bandeja) e abra de novo.\n\n" + how
+	msg := T(mInstalledAuto, how)
 	if err := startDetached(); err != nil {
-		msg += "\n\nNão consegui iniciar o StremioRPC agora (" + err.Error() + "): abra o StremioRPC.exe manualmente."
+		msg += T(mStartFailed, err)
 	}
 	notify(msg)
 }
@@ -191,7 +186,7 @@ func uninstallFlow(elevated, step bool) {
 	err := doUninstall()
 	if step {
 		if err != nil {
-			notify("Falha ao desinstalar: " + err.Error())
+			notify(T(mUninstallFailed, err))
 			os.Exit(1)
 		}
 		os.Exit(0)
@@ -199,7 +194,7 @@ func uninstallFlow(elevated, step bool) {
 	if err != nil && isAccessDenied(err) && !elevated {
 		code, uerr := runElevated("--uninstall --elevated-step")
 		if uerr != nil {
-			fail("Desinstalação cancelada: %v", uerr)
+			fail("%s", T(mUninstallCancelled, uerr))
 		}
 		if code != 0 {
 			os.Exit(1)
@@ -207,9 +202,9 @@ func uninstallFlow(elevated, step bool) {
 		err = nil
 	}
 	if err != nil {
-		fail("Falha ao desinstalar: %v", err)
+		fail("%s", T(mUninstallFailed, err))
 	}
-	notify("Desinstalado. Reinicie o Stremio para fechar a porta de depuração.")
+	notify(T(mUninstalled))
 }
 
 func run(cfg *Config) { runIn(cfg, filepath.Join(exeDir(), "config.json")) }
@@ -247,6 +242,7 @@ func runIn(cfg *Config, cfgPath string) {
 			logf("config.json inválido (%v) — mantendo a configuração anterior", err)
 		}
 		debugOn.Store(cfg.Debug || debugOn.Load())
+		setUILang(cfg.Language)
 		logf("Stremio aberto (pid %d) — ativando", pid)
 		quit := runSession(cfg, cfgPath, stop, processExited(pid))
 		if quit || mode == "launch" {
@@ -324,7 +320,7 @@ func setupLog(path string, toConsole bool) {
 		}
 	}
 	if err != nil {
-		notify("Não foi possível criar o arquivo de log (" + err.Error() + ").\nO StremioRPC continua funcionando, mas sem registro de erros.")
+		notify(T(mLogFailed, err))
 		return
 	}
 	logPath = path

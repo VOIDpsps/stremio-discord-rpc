@@ -14,6 +14,8 @@ e links clicáveis, com atualização **em tempo real**.
 
 Reescrita completa do *StremioDiscordRichPresence* 0.0.8 (Loukious, GPL-3.0).
 
+**Idiomas:** português, English, español, français, Deutsch, italiano e 日本語, no card do Discord, na bandeja, nos avisos e no diagnóstico. O idioma segue o do Windows e pode ser trocado pela bandeja. · [Read in English](README.en.md)
+
 > **Aviso:** projeto independente, sem afiliação com o Stremio nem com o Discord. Os nomes e marcas pertencem aos respectivos donos.
 
 **[⬇ Baixar a versão mais recente](https://github.com/VOIDpsps/stremio-discord-rpc/releases/latest)** · [Histórico de versões](CHANGELOG.md)
@@ -68,6 +70,7 @@ Edite e use **Recarregar configurações** na bandeja. Não precisa reiniciar, c
 
 | Chave | Padrão | Descrição |
 |---|---|---|
+| `language` | `auto` | Idioma do card e da interface: `auto` (o do Windows), `pt-BR`, `en`, `es`, `fr`, `de`, `it` ou `ja`. Também dá para trocar em **Idioma** na bandeja |
 | `client_id` | `1587195248851943476` | Application ID do Discord (o nome do app aparece como "Assistindo **Stremio**"). O ID usado antes da 2.3.0, do projeto original, é trocado automaticamente |
 | `cdp_port` | `9339` | Porta do DevTools. Se mudar, rode `install.bat` de novo |
 | `run_mode` | `auto` | `auto` (espera leve, ativo só com o Stremio aberto), `launch` (atalho, zero processo em segundo plano) ou `always`. Ao mudar, rode `install.bat` de novo |
@@ -92,8 +95,8 @@ Edite e use **Recarregar configurações** na bandeja. Não precisa reiniciar, c
 | `privacy.blacklist_mode` | `privacy` | `privacy` (texto genérico) ou `hide` (some) |
 | `privacy.hide_types` | `[]` | Ex.: `["movie"]` para nunca mostrar o nome de filmes |
 | `tmdb.api_key` | `""` | Chave v3 ou token v4 do TMDB, para títulos traduzidos |
-| `tmdb.language` | `pt-BR` | Idioma dos títulos do TMDB |
-| `text.*` | pt-BR | Modelos com `{name}` `{year}` `{season}` `{episode}` `{episode_name}` `{type}` `{title}` `{site}` `{position}` `{duration}` |
+| `tmdb.language` | `""` | Idioma dos títulos do TMDB (ex.: `pt-BR`, `en-US`). Vazio segue o `language` |
+| `text.*` | `""` | Modelos com `{name}` `{year}` `{season}` `{episode}` `{episode_name}` `{type}` `{title}` `{site}` `{position}` `{duration}`. Vazio usa o texto do idioma escolhido; preencha só o que quiser personalizar |
 | `images.logo` / `images.paused` | URLs | Ícones (URLs `https://` com até 256 caracteres) |
 | `trusted_hosts` | `stremio.com`, `strem.io`, `127.0.0.1:11470`, `localhost:11470` | Origens cujas páginas podem ser lidas. Só mexa se o diagnóstico disser que a página do Stremio é "não confiável" |
 | `strict_discord_pipe` | `false` | Só fala com o pipe do Discord se ele pertencer a um executável conhecido (Discord, PTB, Canary, Development, Vesktop, Legcord) |
@@ -157,6 +160,8 @@ go test -race ./...   # inclui ponta a ponta com Chrome headless, Discord simula
 
 O ícone e o manifesto ficam embutidos via `rsrc_windows_amd64.syso`, gerado a partir de `assets/icon.ico` e `assets/app.manifest` com `python3 assets/ico2syso.py assets/icon.ico rsrc_windows_amd64.syso assets/app.manifest`.
 Os scripts `install.bat`, `uninstall.bat` e `update.bat` ficam em `scripts/` e vão junto no `.zip` da release.
+
+**Traduções** ficam em `i18n.go`: os modelos do card (`cardTexts`) e as mensagens da interface (`messages`). Os testes conferem se todo idioma tem todas as mensagens, os mesmos marcadores e botões dentro do limite de 32 caracteres do Discord. Correções de falantes nativos são bem-vindas.
 
 **Publicar uma versão:** atualize `CHANGELOG.md` e `version` em `main.go` e faça o commit na `main`. No GitHub, em *Releases → Draft a new release*, crie a tag `vX.Y.Z` na `main` e clique em *Publish release*. O GitHub Actions confere se a tag bate com o código e o CHANGELOG, testa, compila e anexa à release o `.zip`, o `.exe`, o `SHA256SUMS.txt` e o atestado de origem, com as notas tiradas do CHANGELOG.
 

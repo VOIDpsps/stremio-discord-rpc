@@ -18,6 +18,10 @@ type Config struct {
 	// Stremio" unless activity_name overrides it.
 	ClientID string `json:"client_id"`
 
+	// Language of the Discord card and of the tray, notices and diagnostics:
+	// "auto" (the Windows display language) or one of supportedLangs.
+	Language string `json:"language"`
+
 	// Port of the WebView2 DevTools endpoint inside Stremio: written to the
 	// registry by --install (auto/always) or passed by --launch (launch).
 	CDPPort int `json:"cdp_port"`
@@ -95,7 +99,8 @@ type Privacy struct {
 }
 
 // TMDB is optional: with an API key, titles and episode names come in the
-// chosen language (e.g. pt-BR) even when the Stremio addon serves English.
+// chosen language even when the Stremio addon serves English. An empty
+// language follows the interface language.
 type TMDB struct {
 	APIKey   string `json:"api_key"`
 	Language string `json:"language"`
@@ -147,6 +152,7 @@ var deadImages = map[string]string{
 func defaultConfig() Config {
 	return Config{
 		ClientID:            defaultClientID,
+		Language:            "auto",
 		CDPPort:             9339,
 		PollInterval:        5,
 		RunMode:             "auto",
@@ -163,24 +169,8 @@ func defaultConfig() Config {
 		StatusDisplay:       "details",
 		TrustedHosts:        append([]string(nil), defaultTrustedHosts...),
 		Privacy:             Privacy{Blacklist: []string{}, BlacklistMode: "privacy", HideTypes: []string{}},
-		TMDB:                TMDB{Language: "pt-BR"},
-		Text: Texts{
-			Details:       "{name}",
-			StateSeries:   "T{season}:E{episode} · {episode_name}",
-			StateAnime:    "Ep. {episode} · {episode_name}",
-			StateMovie:    "{year}",
-			LargeText:     "{name} ({year})",
-			Playing:       "Assistindo",
-			Paused:        "Pausado em {position} de {duration}",
-			MenuDetails:   "Navegando no catálogo",
-			MenuState:     "No menu",
-			DetailPage:    "Vendo detalhes",
-			Privacy:       "Assistindo algo no Stremio",
-			ButtonInfo:    "Mais detalhes",
-			ButtonAnime:   "Ver no {site}",
-			ButtonStremio: "Assistir no Stremio",
-		},
-		Images: Images{Logo: defaultLogo, Paused: defaultPaused},
+		TMDB:                TMDB{},
+		Images:              Images{Logo: defaultLogo, Paused: defaultPaused},
 	}
 }
 
@@ -284,30 +274,24 @@ func (c *Config) normalize() (fixes []string) {
 	if c.Privacy.HideTypes == nil {
 		c.Privacy.HideTypes = []string{}
 	}
-	if c.TMDB.Language == "" {
-		c.TMDB.Language = d.TMDB.Language
+	if strings.TrimSpace(c.Language) == "" {
+		c.Language = d.Language
+	} else if !validLangSetting(c.Language) {
+		fixes = append(fixes, fmt.Sprintf("idioma %q não suportado trocado por \"auto\" (aceitos: auto, %s)", c.Language, strings.Join(supportedLangs, ", ")))
+		c.Language = d.Language
 	}
+	// Up to 2.3.0 the file stored the Portuguese defaults: those (and the
+	// old default TMDB language) now follow the chosen language instead.
+	if c.TMDB.Language == "pt-BR" {
+		c.TMDB.Language = ""
+	}
+	clearLegacyTexts(&c.Text)
 
 	fill := func(dst *string, def string) {
 		if *dst == "" {
 			*dst = def
 		}
 	}
-	t, dt := &c.Text, d.Text
-	fill(&t.Details, dt.Details)
-	fill(&t.StateSeries, dt.StateSeries)
-	fill(&t.StateAnime, dt.StateAnime)
-	fill(&t.StateMovie, dt.StateMovie)
-	fill(&t.LargeText, dt.LargeText)
-	fill(&t.Playing, dt.Playing)
-	fill(&t.Paused, dt.Paused)
-	fill(&t.MenuDetails, dt.MenuDetails)
-	fill(&t.MenuState, dt.MenuState)
-	fill(&t.DetailPage, dt.DetailPage)
-	fill(&t.Privacy, dt.Privacy)
-	fill(&t.ButtonInfo, dt.ButtonInfo)
-	fill(&t.ButtonAnime, dt.ButtonAnime)
-	fill(&t.ButtonStremio, dt.ButtonStremio)
 
 	if v, ok := deadImages[c.Images.Logo]; ok {
 		c.Images.Logo = v
@@ -318,6 +302,31 @@ func (c *Config) normalize() (fixes []string) {
 	fill(&c.Images.Logo, d.Images.Logo)
 	fill(&c.Images.Paused, d.Images.Paused)
 	return fixes
+}
+
+// clearLegacyTexts empties every text that still holds the Portuguese
+// default written by versions up to 2.3.0, so it follows the language.
+func clearLegacyTexts(t *Texts) {
+	d := cardTexts["pt-BR"]
+	clear := func(v *string, def string) {
+		if *v == def {
+			*v = ""
+		}
+	}
+	clear(&t.Details, d.Details)
+	clear(&t.StateSeries, d.StateSeries)
+	clear(&t.StateAnime, d.StateAnime)
+	clear(&t.StateMovie, d.StateMovie)
+	clear(&t.LargeText, d.LargeText)
+	clear(&t.Playing, d.Playing)
+	clear(&t.Paused, d.Paused)
+	clear(&t.MenuDetails, d.MenuDetails)
+	clear(&t.MenuState, d.MenuState)
+	clear(&t.DetailPage, d.DetailPage)
+	clear(&t.Privacy, d.Privacy)
+	clear(&t.ButtonInfo, d.ButtonInfo)
+	clear(&t.ButtonAnime, d.ButtonAnime)
+	clear(&t.ButtonStremio, d.ButtonStremio)
 }
 
 var configMu sync.Mutex
