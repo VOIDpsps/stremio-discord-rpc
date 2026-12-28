@@ -8,6 +8,10 @@ Mostra no Discord o que você está assistindo no **Stremio 5** (Windows, `strem
 título, temporada, episódio e nome do episódio, "Ep. 3 de 13", pôster, barra de tempo, pausado
 e links clicáveis, com atualização **em tempo real**.
 
+![Card no Discord: assistindo, pausado e no menu](docs/discord-presence.png)
+
+<sub>Assistindo (barra de tempo), pausado (o relógio mostra a posição do vídeo) e navegando no menu (tempo desde que o Stremio abriu).</sub>
+
 Reescrita completa do *StremioDiscordRichPresence* 0.0.8 (Loukious, GPL-3.0).
 
 > **Aviso:** projeto independente, sem afiliação com o Stremio nem com o Discord. Os nomes e marcas pertencem aos respectivos donos.
