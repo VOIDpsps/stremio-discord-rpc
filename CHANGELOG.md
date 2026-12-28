@@ -1,125 +1,124 @@
 # Changelog
 
-Todas as mudanças relevantes deste projeto ficam registradas aqui.
-O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
+All notable changes to this project are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/).
 
-## [Não lançado]
+## [Unreleased]
 
 ## [2.5.1] - 2026-12-28
 
-### Corrigido
-- **Relógio do menu depois de assistir algo:** ao voltar para o catálogo, o card mostrava o tempo desde que o Stremio abriu, incluindo o filme inteiro (ex.: "No menu · 1:01:57" logo depois de um filme). Agora ele conta a partir de quando você saiu do player. Logo depois de abrir o Stremio, continua contando desde a abertura.
+### Fixed
+- **Menu clock after watching something:** when going back to the catalog, the card showed the time since Stremio opened, including the whole movie (e.g. "In the menu · 1:01:57" right after a movie). It now counts from when you left the player. Right after opening Stremio, it still counts from the opening.
 
 ## [2.5.0] - 2026-12-28
 
-### Novo
-- **O modo atalho (`launch`) é o padrão e assume os atalhos do próprio Stremio.** O `install.bat` faz os atalhos do Stremio (Área de Trabalho, Menu Iniciar e barra de tarefas) abrirem o Stremio com o StremioRPC junto, mantendo ícone e nome. Não precisa de administrador e nada fica em segundo plano.
-  - Cada atalho original é copiado antes; o `uninstall.bat` os restaura, mesmo que a pasta do StremioRPC tenha sido movida (e rodar o `install.bat` na pasta nova aponta os atalhos para ela). Um atalho apagado por você continua apagado, e um atalho fixado depois da instalação volta a abrir o Stremio.
-  - Instalar ou desinstalar como administrador não mexe nos atalhos e avisa para rodar o `.bat` normalmente.
-  - Atalhos que não podem ser alterados (por exemplo, os de todos os usuários, sem administrador) não são tentados de novo a cada abertura, só ao rodar o `install.bat`.
-  - Se uma atualização do Stremio recriar um atalho, ele é assumido de novo na próxima abertura.
-  - Só são assumidos atalhos sem argumentos e que apontam para o Stremio que o StremioRPC abre; sem nenhum, é criado o atalho "Stremio (Discord)" como antes.
-  - Quem já tem `run_mode` no `config.json` continua no modo escolhido.
+### Added
+- **Shortcut mode (`launch`) is the default and takes over Stremio's own shortcuts.** `install.bat` makes Stremio's shortcuts (Desktop, Start menu and taskbar) open Stremio together with StremioRPC, keeping their icon and name. No admin rights are needed and nothing runs in the background.
+  - Each original shortcut is copied first; `uninstall.bat` restores them, even if the StremioRPC folder was moved (and running `install.bat` from the new folder points the shortcuts there). A shortcut you deleted stays deleted, and a shortcut pinned after installing goes back to opening Stremio.
+  - Installing or uninstalling as administrator does not touch shortcuts and asks you to run the `.bat` normally.
+  - Shortcuts that cannot be changed (e.g. all-users shortcuts without admin rights) are not retried on every launch, only when running `install.bat`.
+  - If a Stremio update recreates a shortcut, it is taken over again the next time Stremio opens through StremioRPC.
+  - Only shortcuts without arguments that point to the Stremio StremioRPC starts are taken over; if there are none, the "Stremio (Discord)" shortcut is created as before.
+  - Anyone who already has `run_mode` in `config.json` keeps the chosen mode.
 
 ## [2.4.0] - 2026-12-28
 
-### Novo
-- **7 idiomas:** português, inglês, espanhol, francês, alemão, italiano e japonês no card do Discord, na bandeja, nos avisos de instalação e no diagnóstico.
-  - O idioma segue o do Windows (`"language": "auto"`) e pode ser trocado pelo submenu **Idioma** da bandeja, sem reiniciar.
-  - Os títulos do TMDB seguem o idioma escolhido, a menos que `tmdb.language` esteja preenchido.
-  - Os textos do card (`text.*`) ficam vazios no `config.json` e usam o padrão do idioma; preencha só o que quiser personalizar. Os padrões em português gravados pelas versões anteriores são limpos automaticamente.
-  - O log continua em português, para facilitar o suporte.
-- README em inglês (`README.en.md`).
+### Added
+- **7 languages:** Portuguese, English, Spanish, French, German, Italian and Japanese on the Discord card, in the tray, in install notices and in the diagnostics.
+  - The language follows Windows (`"language": "auto"`) and can be switched from the tray's **Language** submenu, without restarting.
+  - TMDB titles follow the chosen language unless `tmdb.language` is set.
+  - Card texts (`text.*`) are empty in `config.json` and use the language default; fill in only what you want to customize. Portuguese defaults saved by earlier versions are cleared automatically.
+  - The log stays in Portuguese, to make support easier.
+- README in English.
 
 ## [2.3.0] - 2026-12-28
 
-Primeira versão publicada no GitHub, depois de uma revisão completa e de uma auditoria pré-release.
+First version published on GitHub, after a full review and a pre-release audit.
 
-### Publicação
-- Código no GitHub com CI: `gofmt`, `go vet` (Linux e Windows), testes com detector de corridas (incluindo Chrome e Node) e `govulncheck`.
-- O `.exe` das releases é compilado pelo GitHub Actions com a versão estável mais recente do Go, com o `SHA256SUMS.txt` e um atestado de origem verificável (`gh attestation verify`).
-- `SECURITY.md` com reporte privado de vulnerabilidades e modelos de issue.
+### Publishing
+- Code on GitHub with CI: `gofmt`, `go vet` (Linux and Windows), tests with the race detector (including Chrome and Node) and `govulncheck`.
+- Release `.exe` files are built by GitHub Actions with the latest stable Go, with `SHA256SUMS.txt` and a verifiable build attestation (`gh attestation verify`).
+- `SECURITY.md` with private vulnerability reporting, and issue templates.
+- Own Discord application ("Stremio", ID `1587195248851943476`). The default used to be the original project's application: if it were deleted, the presence would stop working. An old ID in `config.json` is migrated automatically; a custom ID is kept.
 
-- App próprio no Discord ("Stremio", ID `1587195248851943476`). Antes o padrão era o app do projeto original: se ele fosse apagado, a presença pararia de funcionar. Quem tem o ID antigo no `config.json` é migrado automaticamente; um ID personalizado é mantido.
+### Fixed in the pre-release audit
+- **Menu clock:** now comes from when Windows started the Stremio process. It used to come from the page, which could reload and reset the clock.
+- **Privacy mode while paused:** the clock keeps showing the time in Stremio. Discord used to start counting from the pause.
+- **"Stremio (Discord)" shortcut:** the RPC always closes with Stremio, even with `run_mode` set to `auto`. Editing `config.json` while running no longer switches the mode mid-run.
+- **Log:** error messages from the page go through the same cleanup as other texts (no forged line breaks).
+- **`update.bat`:** the retry limit is now respected.
 
-### Corrigido na auditoria pré-release
-- **Relógio do menu:** agora vem da hora em que o processo do Stremio abriu, informada pelo Windows. Antes vinha da página, que podia ser recarregada e zerar o relógio.
-- **Modo privacidade pausado:** o relógio continua mostrando o tempo no Stremio. Antes o Discord passava a contar desde a pausa.
-- **Atalho "Stremio (Discord)":** o RPC sempre fecha junto com o Stremio, mesmo com `run_mode` em `auto`. Editar o `config.json` durante o uso não troca mais o modo no meio da execução.
-- **Log:** mensagens de erro vindas da página passam pela mesma limpeza dos outros textos (sem quebras de linha forjadas).
-- **`update.bat`:** o limite de tentativas agora é respeitado.
+### Full review
 
-### Revisão completa
+Fixes for problems seen in real use and found by an automated review (code, silent failures, tests and documentation):
 
-Correções de problemas vistos no uso real e apontados por uma revisão automatizada (código, falhas silenciosas, testes e documentação):
-
-- **Discord reiniciado não some mais com a presença:** antes, se o Discord reiniciasse com o mesmo vídeo tocando, o card sumia até algo mudar. Agora o app percebe o pipe fechado, reconecta e reenvia.
-- **Reconexões explicadas no log:** desconexões do Discord aparecem com o motivo (antes só no modo debug). As respostas do Discord são conferidas pelo identificador do pedido, então mensagens fora de hora não confundem mais a conversa.
-- **Limite oficial do Discord (5 atualizações a cada 20 s):** o que passar disso é enviado assim que a janela libera, sem travar o app e sem perder o estado final.
-- **Barra com duração total mesmo quando o Stremio não informa:** usa a maior duração já vista para aquele vídeo; se não houver nenhuma, usa a duração cadastrada ("121 min") como estimativa.
-- **Pausa:** o relógio é reancorado no momento exato da pausa (antes podia ficar alguns segundos à frente).
-- **Avanços no vídeo detectados na hora também no Stremio real:** antes isso só funcionava num modo alternativo de detecção.
-- **Um erro isolado não derruba mais a sessão:** uma recarga da página ou um atraso faziam o card piscar e o relógio recomeçar. Agora o app só desiste depois de 3 falhas seguidas.
-- **Metadados em segundo plano:** buscas no Cinemeta/TMDB não congelam mais o app, a bandeja e o "Sair" (antes podiam travar até ~20 s).
-- **Modo atalho:**
-  - Reabrir o Stremio logo depois de fechar não fica mais sem presença.
-  - `install.bat` no modo `launch` agora **remove a porta de depuração** deixada por uma instalação anterior no modo `auto`.
-- **Falhas que antes passavam em silêncio agora aparecem:**
-  - Pasta sem permissão de gravação: o log vai para `%LOCALAPPDATA%\StremioRPC`.
-  - Falha ao salvar uma opção da bandeja: a opção é desfeita e você é avisado (antes o modo privacidade podia "desligar sozinho").
-  - Também passam a aparecer: `config.json` inválido, chave do TMDB recusada, erro do hook na página, desinstalação incompleta e "Abrir log" sem programa associado.
-- **Bandeja:** tenta de novo se o Windows ainda não estiver pronto logo após o login, e não acumula ícones na memória a cada sessão.
-- **Modo privacidade:** o ícone de pausa não mostra mais `{position}` literal.
-- **68,7% do código coberto por testes** (antes 63%). Os testes novos cobrem a reconexão do Discord, mensagens fora de hora, o limite de envios, a duração reserva, os metadados assíncronos, recarregar a configuração, a reversão das opções da bandeja, a tolerância a erros e o hook em JavaScript (Node).
+- **A restarted Discord no longer loses the presence:** if Discord restarted while the same video was playing, the card disappeared until something changed. The app now notices the closed pipe, reconnects and resends.
+- **Reconnections explained in the log:** Discord disconnections are logged with the reason (before, only in debug mode). Discord replies are matched by request ID, so out-of-order messages no longer confuse the conversation.
+- **Discord's official limit (5 updates every 20 s):** anything beyond it is sent as soon as the window frees up, without freezing the app or losing the final state.
+- **Progress bar with total duration even when Stremio does not report it:** uses the longest duration seen for that video; if there is none, uses the listed runtime ("121 min") as an estimate.
+- **Pause:** the clock is re-anchored at the exact moment of the pause (it could be a few seconds ahead).
+- **Seeking detected right away on the real Stremio too:** it used to work only in a fallback detection mode.
+- **A single error no longer ends the session:** a page reload or a delay used to make the card flicker and the clock restart. The app now gives up only after 3 failures in a row.
+- **Background metadata:** Cinemeta/TMDB lookups no longer freeze the app, the tray and "Quit" (they could hang for up to ~20 s).
+- **Shortcut mode:**
+  - Reopening Stremio right after closing it no longer leaves it without a presence.
+  - `install.bat` in `launch` mode now **removes the debugging port** left by an earlier install in `auto` mode.
+- **Failures that used to be silent are now reported:**
+  - Folder without write permission: the log goes to `%LOCALAPPDATA%\StremioRPC`.
+  - Failure to save a tray option: the option is reverted and you are told (privacy mode could "turn itself off").
+  - Also reported now: invalid `config.json`, rejected TMDB key, hook error in the page, incomplete uninstall and "Open log" with no associated program.
+- **Tray:** retries if Windows is not ready yet right after sign-in, and no longer leaks icons on every session.
+- **Privacy mode:** the pause icon no longer shows a literal `{position}`.
+- **68.7% of the code covered by tests** (up from 63%). New tests cover Discord reconnection, out-of-order messages, the send limit, the fallback duration, async metadata, reloading settings, reverting tray options, error tolerance and the JavaScript hook (Node).
 
 ## [2.2.0]
 
-- **Só ativo junto com o Stremio** (`run_mode`):
-  - `auto` (padrão): fica em espera, sem ícone, sem conexões e sem rede, só olhando a lista de processos a cada 3 s.
-    Quando o Stremio abre, ativa ícone, eventos e Discord. Quando fecha, desliga tudo e libera a memória.
-  - `launch`: **nenhum processo em segundo plano**. O atalho "Stremio (Discord)" abre o Stremio e o RPC juntos,
-    e o RPC se encerra quando o Stremio fecha. Também não precisa de administrador.
-  - `always`: comportamento antigo (sempre ativo).
-- **Pausa mostra a posição do vídeo:** o Discord sempre exibe um relógio andando, mesmo sem timestamps.
-  Antes, ele contava o tempo desde a pausa. Agora mostra a posição do vídeo (ex.: 24:55) e é reajustado a cada ~10 s.
-  O ícone de pausa mostra "Pausado em 24:55 de 47:00".
+- **Active only together with Stremio** (`run_mode`):
+  - `auto` (default): waits with no icon, no connections and no network, only checking the process list every 3 s.
+    When Stremio opens, the icon, events and Discord turn on. When it closes, everything shuts down and memory is released.
+  - `launch`: **no background process**. The "Stremio (Discord)" shortcut opens Stremio and the RPC together,
+    and the RPC exits when Stremio closes. No admin rights needed either.
+  - `always`: old behaviour (always on).
+- **Pause shows the playback position:** Discord always shows a running clock, even without timestamps.
+  It used to count the time since the pause. It now shows the playback position (e.g. 24:55), re-adjusted every ~10 s.
+  The pause icon shows "Paused at 24:55 of 47:00".
 
 ## [2.1.1]
 
-Auditoria de segurança com testes de ataque automatizados (veja a seção Segurança do README): só conecta ao DevTools em `127.0.0.1`, ignora páginas fora de `trusted_hosts`, limpa títulos e links de addons, limita o tamanho das respostas, mascara a chave do TMDB, abre o pipe do Discord com `SECURITY_IDENTIFICATION`, nunca roda como administrador e carrega as DLLs do Windows pelo caminho do System32.
+Security audit with automated attack tests (see the Security section of the README): only connects to DevTools on `127.0.0.1`, ignores pages outside `trusted_hosts`, cleans addon titles and links, caps response sizes, masks the TMDB key, opens the Discord pipe with `SECURITY_IDENTIFICATION`, never runs as administrator and loads Windows DLLs from their System32 path.
 
 ## [2.1.0]
 
-- **Tempo real:** pausar, retomar, avançar, trocar de episódio e voltar ao menu aparecem no Discord em cerca de 1 a 3 s.
-  Antes, o app perguntava ao Stremio a cada 5 s. Agora um script dentro da página avisa o app só quando algo muda,
-  e continua funcionando depois de recarregar a página ou atualizar o Stremio.
-- **Ícone na bandeja:** mostra o status. Pelo menu dá para pausar por 1 h, ligar o modo privacidade,
-  escolher se aparece no menu, abrir e recarregar as configurações, abrir o log, rodar o diagnóstico e sair.
-- **Diagnóstico** (`--diagnose` ou pela bandeja): confere cada etapa. São elas: registro, porta, página do Stremio,
-  API, eventos em tempo real, leitura do player, Discord, instância rodando e última atividade enviada.
-- **Privacidade:** modo privacidade ("Assistindo algo no Stremio"), lista de bloqueio (por ID ou parte do título)
-  e tipos ocultos (filmes, séries...).
-- **Tempo:** decorrido + total (barra), só decorrido, só restante ou nada.
-- **Visual:**
-  - "Ep. 5 de 12" (campo de grupo do Discord).
-  - Título, episódio e pôster clicáveis.
-  - Animes do Kitsu/MAL/AniList com botão "Ver no Kitsu" e "Ep. 5 · Nome".
-  - Pôster ou miniatura do episódio como imagem grande.
-  - Nome personalizado no topo ("Assistindo Breaking Bad").
-- **Títulos em pt-BR** via TMDB (opcional, precisa de chave gratuita).
-- **Limpeza automática:** some depois de N minutos pausado ou parado no menu (opcional).
-- **Mais robusto:**
-  - Se o Discord recusar algum campo novo, o app reenvia sem ele, em vez de sumir.
-  - Respeita o limite oficial do Discord (5 atualizações a cada 20 s), sem travar o app.
-  - Grava o `status.json` de forma atômica.
-- **Sem admin, se preferir:** `--launch` abre o Stremio com a porta ligada pela variável de ambiente, sem mexer no registro.
-- Ícone próprio no `.exe` e suporte a DPI alto.
+- **Real time:** pausing, resuming, seeking, switching episodes and going back to the menu show up on Discord in about 1 to 3 s.
+  The app used to ask Stremio every 5 s. Now a script inside the page tells the app only when something changes,
+  and it keeps working after a page reload or a Stremio update.
+- **Tray icon:** shows the status. From its menu you can pause for 1 h, turn on privacy mode,
+  choose whether to show while in the menu, open and reload the settings, open the log, run diagnostics and quit.
+- **Diagnostics** (`--diagnose` or from the tray): checks each step: registry, port, Stremio page,
+  API, real-time events, player reading, Discord, running instance and last activity sent.
+- **Privacy:** privacy mode ("Watching something on Stremio"), a blocklist (by ID or part of the title)
+  and hidden types (movies, series...).
+- **Time:** elapsed + total (bar), elapsed only, remaining only or nothing.
+- **Visuals:**
+  - "Ep. 5 of 12" (Discord party field).
+  - Clickable title, episode and poster.
+  - Kitsu/MAL/AniList anime with a "View on Kitsu" button and "Ep. 5 · Name".
+  - Poster or episode thumbnail as the large image.
+  - Custom name at the top ("Watching Breaking Bad").
+- **Translated titles** via TMDB (optional, needs a free key).
+- **Automatic clearing:** disappears after N minutes paused or idle in the menu (optional).
+- **More robust:**
+  - If Discord rejects a new field, the app resends without it instead of disappearing.
+  - Respects Discord's official limit (5 updates every 20 s) without freezing the app.
+  - Writes `status.json` atomically.
+- **No admin, if you prefer:** `--launch` opens Stremio with the port enabled through an environment variable, without touching the registry.
+- Own `.exe` icon and high-DPI support.
 
 ## [2.0.0]
 
-Reescrita completa em Go do StremioDiscordRichPresence 0.0.8 (C++/DLL), agora para o Stremio 5.
+Complete Go rewrite of StremioDiscordRichPresence 0.0.8 (C++/DLL), now for Stremio 5.
 
-[Não lançado]: https://github.com/VOIDpsps/stremio-discord-rpc/compare/v2.5.1...HEAD
+[Unreleased]: https://github.com/VOIDpsps/stremio-discord-rpc/compare/v2.5.1...HEAD
 [2.5.1]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.5.1
 [2.5.0]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.5.0
 [2.4.0]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.4.0

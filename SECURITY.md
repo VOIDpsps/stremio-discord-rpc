@@ -1,23 +1,24 @@
-# Política de segurança
+# Security policy
 
-## Versões com suporte
+## Supported versions
 
-Só a versão mais recente (a última [release](https://github.com/VOIDpsps/stremio-discord-rpc/releases/latest)) recebe correções de segurança.
+Only the latest version (the most recent [release](https://github.com/VOIDpsps/stremio-discord-rpc/releases/latest)) receives security fixes.
 
-## Como reportar uma vulnerabilidade
+## Reporting a vulnerability
 
-**Não abra uma issue pública.** Use o reporte privado do GitHub:
-aba **Security → Report a vulnerability** neste repositório.
+**Do not open a public issue.** Use GitHub's private reporting:
+the **Security → Report a vulnerability** tab of this repository.
 
-Inclua, se possível:
-- versão do StremioRPC (`--diagnose` mostra) e do Windows;
-- passos para reproduzir ou prova de conceito;
-- impacto esperado (o que um atacante consegue fazer e em quais condições).
+If possible, include:
+- the StremioRPC version (`--diagnose` shows it) and your Windows version;
+- steps to reproduce or a proof of concept;
+- the expected impact (what an attacker can do, and under which conditions).
 
-A resposta inicial deve vir em até 7 dias. Depois da correção publicada, o crédito é dado a quem reportou, se desejar.
+You should get a first reply within 7 days. Once the fix is published, the reporter is credited if they wish.
 
-## Escopo
+Reports in English or Portuguese are welcome.
 
-O modelo de ameaça e as proteções existentes estão descritos na seção **Segurança** do [README](README.md#segurança).
-Estão **fora do escopo**: os riscos residuais listados lá (porta de depuração usada por programas locais, malware já rodando
-na conta do usuário) e vulnerabilidades do próprio Stremio, do WebView2 ou do Discord, que devem ser reportadas aos respectivos projetos.
+## Scope
+
+The threat model and the existing protections are described in the **Security** section of the [README](README.md#security).
+**Out of scope:** the residual risks listed there (the debugging port used by local programs, malware already running in the user's account) and vulnerabilities in Stremio, WebView2 or Discord themselves, which should be reported to those projects.

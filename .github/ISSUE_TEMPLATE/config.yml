@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Vulnerabilidade de segurança
+  - name: Security vulnerability
     url: https://github.com/VOIDpsps/stremio-discord-rpc/security/advisories/new
-    about: Reporte em privado, não abra issue pública.
+    about: Report it privately; please do not open a public issue.

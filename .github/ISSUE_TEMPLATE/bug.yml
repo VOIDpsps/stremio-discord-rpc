@@ -1,35 +1,40 @@
-name: Problema
-description: Algo não funciona como deveria
+name: Bug report
+description: Something does not work as it should
 labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: "Antes de enviar, rode o **Diagnóstico** (bandeja ou `StremioRPC.exe --diagnose`). Não cole chaves do TMDB nem dados pessoais."
+      value: "Before sending, run **Diagnostics** (tray or `StremioRPC.exe --diagnose`). Do not paste TMDB keys or personal data. Reports in English or Portuguese are welcome."
   - type: input
     id: version
     attributes:
-      label: Versão do StremioRPC
-      placeholder: "2.3.0"
+      label: StremioRPC version
+      placeholder: "2.5.1"
     validations:
       required: true
   - type: dropdown
     id: mode
     attributes:
-      label: Modo (run_mode)
-      options: [auto, launch, always]
+      label: Mode (run_mode)
+      options: [launch, auto, always]
+  - type: input
+    id: language
+    attributes:
+      label: Windows language / app language
+      placeholder: "English (auto)"
   - type: textarea
     id: what
     attributes:
-      label: O que aconteceu e o que você esperava
+      label: What happened, and what did you expect?
     validations:
       required: true
   - type: textarea
     id: diag
     attributes:
-      label: Saída do --diagnose
+      label: --diagnose output
       render: text
   - type: textarea
     id: log
     attributes:
-      label: Trecho do stremio-rpc.log
+      label: Relevant part of stremio-rpc.log (log messages are in Portuguese)
       render: text

@@ -14,13 +14,13 @@ concurrency:
 
 jobs:
   test:
-    name: Testes (Go ${{ matrix.go }})
+    name: Tests (Go ${{ matrix.go }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # Versão mínima declarada no go.mod e a estável mais recente,
-        # que é a usada para compilar as releases.
+        # The minimum version in go.mod and the latest stable one,
+        # which is what releases are built with.
         go: ["1.24.7", "stable"]
     steps:
       - uses: actions/checkout@v7
@@ -33,11 +33,11 @@ jobs:
           cache: false
       - name: gofmt
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
-      - name: go vet (Linux e Windows)
+      - name: go vet (Linux and Windows)
         run: |
           go vet ./...
           GOOS=windows GOARCH=amd64 go vet ./...
-      - name: Testes com detector de corridas (inclui Chrome e Node)
+      - name: Tests with the race detector (includes Chrome and Node)
         run: go test -race -count=1 -cover ./...
 
   vulncheck:
@@ -52,7 +52,7 @@ jobs:
           go-version: stable
           check-latest: true
           cache: false
-      - name: govulncheck (Linux e Windows)
+      - name: govulncheck (Linux and Windows)
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@latest
           govulncheck ./...
@@ -71,7 +71,7 @@ jobs:
           go-version: stable
           check-latest: true
           cache: false
-      - name: Compilar
+      - name: Build
         env:
           GOOS: windows
           GOARCH: amd64

@@ -1,8 +1,8 @@
 name: Release
 
-# Dispara ao publicar uma release no GitHub (aba Releases → Draft a new
-# release → tag vX.Y.Z na main → Publish). O workflow testa, compila e anexa
-# os arquivos e as notas do CHANGELOG à própria release.
+# Runs when a release is published on GitHub (Releases → Draft a new
+# release → tag vX.Y.Z on main → Publish). It tests, builds and attaches the
+# files and the CHANGELOG notes to that release.
 on:
   release:
     types: [published]
@@ -20,8 +20,8 @@ jobs:
     env:
       TAG: ${{ github.event.release.tag_name }}
     permissions:
-      contents: write      # editar a release e anexar os arquivos
-      id-token: write      # atestado de origem do build
+      contents: write      # edit the release and attach the files
+      id-token: write      # build provenance attestation
       attestations: write
     steps:
       - uses: actions/checkout@v7
@@ -30,19 +30,19 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v7
         with:
-          # Sempre a versão estável mais recente: a release leva as correções
-          # de segurança mais novas da biblioteca padrão do Go.
+          # Always the latest stable Go: releases carry the newest security
+          # fixes of the Go standard library.
           go-version: stable
           check-latest: true
           cache: false
 
-      - name: A tag bate com a versão do código e do CHANGELOG
+      - name: Tag matches the code version and the CHANGELOG
         run: |
           VERSION="${TAG#v}"
-          grep -q "version = \"${VERSION}\"" main.go || { echo "::error::main.go não está na versão ${VERSION}"; exit 1; }
-          grep -q "^## \[${VERSION}\]" CHANGELOG.md || { echo "::error::CHANGELOG.md não tem a seção ${VERSION}"; exit 1; }
+          grep -q "version = \"${VERSION}\"" main.go || { echo "::error::main.go is not at version ${VERSION}"; exit 1; }
+          grep -q "^## \[${VERSION}\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no ${VERSION} section"; exit 1; }
 
-      - name: gofmt, vet e testes
+      - name: gofmt, vet and tests
         run: |
           test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
           go vet ./...
@@ -54,7 +54,7 @@ jobs:
           go install golang.org/x/vuln/cmd/govulncheck@latest
           GOOS=windows GOARCH=amd64 govulncheck ./...
 
-      - name: Compilar
+      - name: Build
         env:
           GOOS: windows
           GOARCH: amd64
@@ -63,23 +63,23 @@ jobs:
           go version
           go build -trimpath -ldflags "-s -w -H=windowsgui" -o StremioRPC.exe .
 
-      - name: Empacotar
+      - name: Package
         run: |
           NAME="StremioRPC-${TAG}-windows-x64"
           mkdir "$NAME"
-          cp StremioRPC.exe scripts/*.bat README.md README.en.md CHANGELOG.md LICENSE "$NAME/"
+          cp StremioRPC.exe scripts/*.bat README.md README.pt-BR.md CHANGELOG.md LICENSE "$NAME/"
           zip -r "$NAME.zip" "$NAME"
           sha256sum StremioRPC.exe "$NAME.zip" > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Atestado de origem (SLSA)
+      - name: Build provenance attestation (SLSA)
         uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             StremioRPC.exe
             StremioRPC-*.zip
 
-      - name: Anexar arquivos e notas à release
+      - name: Attach files and notes to the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -88,7 +88,7 @@ jobs:
             index($0, "## [" tag "]") == 1 {on=1; next}
             on && /^## \[/ {exit}
             on {print}' CHANGELOG.md > notes.md
-          printf '\n---\nConfira o download: `sha256sum` contra o SHA256SUMS.txt ou `gh attestation verify StremioRPC.exe --repo %s`.\n' "$GITHUB_REPOSITORY" >> notes.md
+          printf '\n---\nVerify the download: `sha256sum` against SHA256SUMS.txt, or `gh attestation verify StremioRPC.exe --repo %s`.\n' "$GITHUB_REPOSITORY" >> notes.md
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "StremioRPC $TAG" --notes-file notes.md
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
             StremioRPC-*.zip StremioRPC.exe SHA256SUMS.txt
