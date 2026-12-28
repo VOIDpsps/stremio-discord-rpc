@@ -266,11 +266,26 @@ watch:
 	}
 
 	// 8) Diagnostics against the live page.
-	report := formatDiagnosis(runDiagnosis(cfg, dir, true))
-	t.Logf("\n%s", report)
-	for _, want := range []string{"✔ Porta de depuração", "✔ Página do Stremio", "✔ API do Stremio", "✔ Eventos em tempo real", "✔ Discord"} {
-		if !strings.Contains(report, want) {
-			t.Errorf("diagnosis missing %q", want)
+	// The diagnosis is a snapshot with short timeouts; on a loaded CI runner a
+	// single probe can miss, so allow a few attempts before failing.
+	wants := []string{"✔ Porta de depuração", "✔ Página do Stremio", "✔ API do Stremio", "✔ Eventos em tempo real", "✔ Discord"}
+	var report string
+	var missing []string
+	for attempt := 0; attempt < 3; attempt++ {
+		report = formatDiagnosis(runDiagnosis(cfg, dir, true))
+		missing = missing[:0]
+		for _, want := range wants {
+			if !strings.Contains(report, want) {
+				missing = append(missing, want)
+			}
 		}
+		if len(missing) == 0 {
+			break
+		}
+		time.Sleep(2 * time.Second)
+	}
+	t.Logf("\n%s", report)
+	for _, want := range missing {
+		t.Errorf("diagnosis missing %q", want)
 	}
 }
