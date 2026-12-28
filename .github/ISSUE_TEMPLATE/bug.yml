@@ -1,0 +1,35 @@
+name: Problema
+description: Algo não funciona como deveria
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Antes de enviar, rode o **Diagnóstico** (bandeja ou `StremioRPC.exe --diagnose`). Não cole chaves do TMDB nem dados pessoais."
+  - type: input
+    id: version
+    attributes:
+      label: Versão do StremioRPC
+      placeholder: "2.3.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Modo (run_mode)
+      options: [auto, launch, always]
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu e o que você esperava
+    validations:
+      required: true
+  - type: textarea
+    id: diag
+    attributes:
+      label: Saída do --diagnose
+      render: text
+  - type: textarea
+    id: log
+    attributes:
+      label: Trecho do stremio-rpc.log
+      render: text

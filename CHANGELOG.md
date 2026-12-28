@@ -1,0 +1,76 @@
+# Changelog
+
+Todas as mudanças relevantes deste projeto ficam registradas aqui.
+O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
+
+## [Não lançado]
+
+- Publicação no GitHub: CI, releases automáticas com SHA256 e atestado de origem do build.
+
+## [2.3.0] - 2026-12-26
+
+Revisão completa.
+
+Correções de problemas vistos no uso real e apontados por uma revisão automatizada (código, falhas silenciosas, testes e documentação):
+
+- **Discord reiniciado não some mais com a presença:** antes, se o Discord reiniciasse com o mesmo vídeo tocando, o card sumia até algo mudar. Agora o app percebe o pipe fechado, reconecta e reenvia.
+- **Reconexões explicadas no log:** desconexões do Discord aparecem com o motivo (antes só no modo debug). As respostas do Discord são conferidas pelo identificador do pedido, então mensagens fora de hora não confundem mais a conversa.
+- **Limite oficial do Discord (5 atualizações a cada 20 s):** o que passar disso é enviado assim que a janela libera, sem travar o app e sem perder o estado final.
+- **Barra com duração total mesmo quando o Stremio não informa:** usa a maior duração já vista para aquele vídeo; se não houver nenhuma, usa a duração cadastrada ("121 min") como estimativa.
+- **Pausa:** o relógio é reancorado no momento exato da pausa (antes podia ficar alguns segundos à frente).
+- **Avanços no vídeo detectados na hora também no Stremio real:** antes isso só funcionava num modo alternativo de detecção.
+- **Um erro isolado não derruba mais a sessão:** uma recarga da página ou um atraso faziam o card piscar e o relógio recomeçar. Agora o app só desiste depois de 3 falhas seguidas.
+- **Metadados em segundo plano:** buscas no Cinemeta/TMDB não congelam mais o app, a bandeja e o "Sair" (antes podiam travar até ~20 s).
+- **Modo atalho:**
+  - Reabrir o Stremio logo depois de fechar não fica mais sem presença.
+  - `install.bat` no modo `launch` agora **remove a porta de depuração** deixada por uma instalação anterior no modo `auto`.
+- **Falhas que antes passavam em silêncio agora aparecem:**
+  - Pasta sem permissão de gravação: o log vai para `%LOCALAPPDATA%\StremioRPC`.
+  - Falha ao salvar uma opção da bandeja: a opção é desfeita e você é avisado (antes o modo privacidade podia "desligar sozinho").
+  - Também passam a aparecer: `config.json` inválido, chave do TMDB recusada, erro do hook na página, desinstalação incompleta e "Abrir log" sem programa associado.
+- **Bandeja:** tenta de novo se o Windows ainda não estiver pronto logo após o login, e não acumula ícones na memória a cada sessão.
+- **Modo privacidade:** o ícone de pausa não mostra mais `{position}` literal.
+- **68,7% do código coberto por testes** (antes 63%). Os testes novos cobrem a reconexão do Discord, mensagens fora de hora, o limite de envios, a duração reserva, os metadados assíncronos, recarregar a configuração, a reversão das opções da bandeja, a tolerância a erros e o hook em JavaScript (Node).
+
+## [2.2.0]
+
+- **Só ativo junto com o Stremio** (`run_mode`):
+  - `auto` (padrão): fica em espera, sem ícone, sem conexões e sem rede, só olhando a lista de processos a cada 3 s.
+    Quando o Stremio abre, ativa ícone, eventos e Discord. Quando fecha, desliga tudo e libera a memória.
+  - `launch`: **nenhum processo em segundo plano**. O atalho "Stremio (Discord)" abre o Stremio e o RPC juntos,
+    e o RPC se encerra quando o Stremio fecha. Também não precisa de administrador.
+  - `always`: comportamento antigo (sempre ativo).
+- **Pausa mostra a posição do vídeo:** o Discord sempre exibe um relógio andando, mesmo sem timestamps.
+  Antes, ele contava o tempo desde a pausa. Agora mostra a posição do vídeo (ex.: 24:55) e é reajustado a cada ~10 s.
+  O ícone de pausa mostra "Pausado em 24:55 de 47:00".
+
+## [2.1.0]
+
+- **Tempo real:** pausar, retomar, avançar, trocar de episódio e voltar ao menu aparecem no Discord em cerca de 1 a 3 s.
+  Antes, o app perguntava ao Stremio a cada 5 s. Agora um script dentro da página avisa o app só quando algo muda,
+  e continua funcionando depois de recarregar a página ou atualizar o Stremio.
+- **Ícone na bandeja:** mostra o status. Pelo menu dá para pausar por 1 h, ligar o modo privacidade,
+  escolher se aparece no menu, abrir e recarregar as configurações, abrir o log, rodar o diagnóstico e sair.
+- **Diagnóstico** (`--diagnose` ou pela bandeja): confere cada etapa. São elas: registro, porta, página do Stremio,
+  API, eventos em tempo real, leitura do player, Discord, instância rodando e última atividade enviada.
+- **Privacidade:** modo privacidade ("Assistindo algo no Stremio"), lista de bloqueio (por ID ou parte do título)
+  e tipos ocultos (filmes, séries...).
+- **Tempo:** decorrido + total (barra), só decorrido, só restante ou nada.
+- **Visual:**
+  - "Ep. 5 de 12" (campo de grupo do Discord).
+  - Título, episódio e pôster clicáveis.
+  - Animes do Kitsu/MAL/AniList com botão "Ver no Kitsu" e "Ep. 5 · Nome".
+  - Pôster ou miniatura do episódio como imagem grande.
+  - Nome personalizado no topo ("Assistindo Breaking Bad").
+- **Títulos em pt-BR** via TMDB (opcional, precisa de chave gratuita).
+- **Limpeza automática:** some depois de N minutos pausado ou parado no menu (opcional).
+- **Mais robusto:**
+  - Se o Discord recusar algum campo novo, o app reenvia sem ele, em vez de sumir.
+  - Respeita o limite oficial do Discord (5 atualizações a cada 20 s), sem travar o app.
+  - Grava o `status.json` de forma atômica.
+- **Sem admin, se preferir:** `--launch` abre o Stremio com a porta ligada pela variável de ambiente, sem mexer no registro.
+- Ícone próprio no `.exe` e suporte a DPI alto.
+
+## [2.0.0]
+
+Reescrita completa em Go do StremioDiscordRichPresence 0.0.8 (C++/DLL), agora para o Stremio 5.

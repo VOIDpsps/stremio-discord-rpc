@@ -1,0 +1,23 @@
+# Binários e saída de build
+*.exe
+/build/
+/dist/
+/stremio-rpc
+
+# Arquivos pessoais gerados pelo app ao lado do .exe
+config.json
+status.json
+*.log
+*.tmp
+
+# Testes e ferramentas
+*.test
+*.out
+coverage.*
+
+# Sistema/editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
