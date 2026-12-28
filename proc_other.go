@@ -4,6 +4,8 @@ package main
 
 func findStremioProcess() uint32 { return 0 }
 
+func stremioProcessStart() int64 { return 0 }
+
 func processExitChan(uint32) <-chan struct{} { return make(chan struct{}) }
 
 func createShortcuts() error { return errUnsupported }

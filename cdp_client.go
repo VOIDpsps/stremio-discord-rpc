@@ -420,7 +420,7 @@ func (c *CDP) Evaluate(expr string, out any) error {
 		if ex.Exception != nil && ex.Exception.Description != "" {
 			msg = ex.Exception.Description
 		}
-		return errors.New("exceção JS: " + msg)
+		return errors.New("exceção JS: " + cleanText(msg))
 	}
 	if len(res.Result.Value) == 0 || string(res.Result.Value) == "null" {
 		return errors.New("resultado vazio")

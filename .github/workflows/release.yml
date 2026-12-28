@@ -5,51 +5,80 @@ on:
     tags: ["v*.*.*"]
 
 permissions:
-  contents: write      # criar a Release
-  id-token: write      # atestado de origem do build
-  attestations: write
+  contents: read
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write      # criar a Release
+      id-token: write      # atestado de origem do build
+      attestations: write
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          # Sempre a versão estável mais recente: a release leva as correções
+          # de segurança mais novas da biblioteca padrão do Go.
+          go-version: stable
+          check-latest: true
           cache: false
-      - name: Testes
-        run: go test -race -count=1 ./...
+
+      - name: A tag bate com a versão do código e do CHANGELOG
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          grep -q "version = \"${VERSION}\"" main.go || { echo "::error::main.go não está na versão ${VERSION}"; exit 1; }
+          grep -q "^## \[${VERSION}\]" CHANGELOG.md || { echo "::error::CHANGELOG.md não tem a seção ${VERSION}"; exit 1; }
+
+      - name: gofmt, vet e testes
+        run: |
+          test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+          go vet ./...
+          GOOS=windows GOARCH=amd64 go vet ./...
+          go test -race -count=1 ./...
+
+      - name: govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          GOOS=windows GOARCH=amd64 govulncheck ./...
+
       - name: Compilar
         env:
           GOOS: windows
           GOARCH: amd64
           CGO_ENABLED: "0"
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=${VERSION}" -o StremioRPC.exe .
+          go version
+          go build -trimpath -ldflags "-s -w -H=windowsgui" -o StremioRPC.exe .
+
       - name: Empacotar
         run: |
           NAME="StremioRPC-${GITHUB_REF_NAME}-windows-x64"
           mkdir "$NAME"
-          cp StremioRPC.exe scripts/*.bat README.md LICENSE "$NAME/"
+          cp StremioRPC.exe scripts/*.bat README.md CHANGELOG.md LICENSE "$NAME/"
           zip -r "$NAME.zip" "$NAME"
           sha256sum StremioRPC.exe "$NAME.zip" > SHA256SUMS.txt
           cat SHA256SUMS.txt
+
       - name: Atestado de origem (SLSA)
         uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             StremioRPC.exe
             StremioRPC-*.zip
+
       - name: Publicar Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES=$(awk -v tag="${GITHUB_REF_NAME#v}" '
-            $0 ~ "^## \\[" tag "\\]" {on=1; next}
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk -v tag="$VERSION" '
+            index($0, "## [" tag "]") == 1 {on=1; next}
             on && /^## \[/ {exit}
-            on {print}' CHANGELOG.md)
-          gh release create "$GITHUB_REF_NAME" --title "StremioRPC $GITHUB_REF_NAME" \
-            --notes "${NOTES:-Veja o CHANGELOG.md}" \
+            on {print}' CHANGELOG.md > notes.md
+          printf '\n---\nConfira o download: `sha256sum` contra o SHA256SUMS.txt ou `gh attestation verify StremioRPC.exe --repo %s`.\n' "$GITHUB_REPOSITORY" >> notes.md
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --title "StremioRPC $GITHUB_REF_NAME" --notes-file notes.md \
             StremioRPC-*.zip StremioRPC.exe SHA256SUMS.txt

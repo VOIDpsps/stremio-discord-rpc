@@ -28,8 +28,9 @@ type Tracker struct {
 
 func NewTracker() *Tracker { return &Tracker{} }
 
-// stremioOpened sets the menu timer to when Stremio was opened: the page's
-// load time if it looks valid, otherwise the moment it was detected.
+// stremioOpened sets the menu timer to when Stremio was opened: the process
+// start time (or, without it, the page's load time) if it looks valid,
+// otherwise the moment it was detected.
 func (t *Tracker) stremioOpened(openedAtMS int64, now time.Time) {
 	if openedAtMS > 0 && openedAtMS <= now.UnixMilli() && now.Sub(time.UnixMilli(openedAtMS)) < 7*24*time.Hour {
 		t.sessionStart = time.UnixMilli(openedAtMS)
@@ -253,7 +254,10 @@ func buildPrivate(cfg *Config, paused bool, tr *Tracker, now time.Time) *Activit
 	if paused {
 		a.Assets.SmallImage = cfg.Images.Paused
 		a.Assets.SmallText = "Pausado" // no position: text.paused may hold {position}
-	} else if !tr.sessionStart.IsZero() {
+	}
+	// Same clock playing or paused: time in Stremio. Without timestamps
+	// Discord would count from the pause instead.
+	if !tr.sessionStart.IsZero() {
 		a.Timestamps = &Timestamps{Start: tr.sessionStart.UnixMilli()}
 	}
 	return a
@@ -281,7 +285,7 @@ func BuildMenu(cfg *Config, s *PlayerState, tr *Tracker, now time.Time) *Activit
 	}
 	p := &cfg.Privacy
 	if s != nil && s.Route == "detail" && s.Name != "" && !p.Enabled && !p.hiddenType(s.Type) && !p.blacklisted(s.ID, s.Name) {
-		a.Details = fit(cfg.Text.DetailState, 128, "Stremio")
+		a.Details = fit(cfg.Text.DetailPage, 128, "Stremio")
 		a.State = fit(s.Name, 128, "")
 		a.Assets.LargeImage = imageOr(s.Poster, cfg.Images.Logo)
 		a.Assets.LargeText = fit(s.Name, 128, "")
@@ -347,7 +351,7 @@ func render(tpl string, vars map[string]string) string {
 }
 
 // fit enforces Discord's 2..max character limits (counted in runes).
-func fit(s string, max int, fallback string) string {
+func fit(s string, limit int, fallback string) string {
 	s = strings.TrimSpace(s)
 	if utf8.RuneCountInString(s) < 2 {
 		s = fallback
@@ -358,9 +362,9 @@ func fit(s string, max int, fallback string) string {
 	if utf8.RuneCountInString(s) < 2 {
 		s += " "
 	}
-	if utf8.RuneCountInString(s) > max {
+	if utf8.RuneCountInString(s) > limit {
 		r := []rune(s)
-		s = strings.TrimSpace(string(r[:max-1])) + "…"
+		s = strings.TrimSpace(string(r[:limit-1])) + "…"
 	}
 	return s
 }

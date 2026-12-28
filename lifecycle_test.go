@@ -61,6 +61,7 @@ func lifecycleHarness(t *testing.T, mode string) (buf *syncBuf, open func(), clo
 	cfg.CDPPort = freePort(t) // nothing listens: the session just waits
 	path := filepath.Join(dir, "config.json")
 	saveConfig(path, cfg)
+	harnessCfgPath = path
 
 	done = make(chan struct{})
 	go func() { runIn(&cfg, path); closeChan(done) }()
@@ -83,7 +84,29 @@ func lifecycleHarness(t *testing.T, mode string) (buf *syncBuf, open func(), clo
 	return
 }
 
+var harnessCfgPath string // config.json of the latest harness
+
 func closeChan(c chan struct{}) { close(c) }
+
+// A config edit during the run (e.g. run_mode switched to "auto") must not
+// turn a shortcut-started process into a background one.
+func TestLifecycleModeFixedForProcess(t *testing.T) {
+	buf, open, closeS, _, done := lifecycleHarness(t, "launch")
+	c := defaultConfig()
+	c.RunMode = "auto"
+	c.TrayIcon = false
+	if err := saveConfig(harnessCfgPath, c); err != nil {
+		t.Fatal(err)
+	}
+	open()
+	waitLog(t, buf, "ativando", 1)
+	closeS()
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("trocou de modo no meio da execução e ficou em segundo plano")
+	}
+}
 
 func TestLifecycleAuto(t *testing.T) {
 	buf, open, closeS, stop, done := lifecycleHarness(t, "auto")

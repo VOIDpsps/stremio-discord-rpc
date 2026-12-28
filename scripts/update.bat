@@ -1,4 +1,5 @@
 @echo off
+setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 if not exist "StremioRPC.new.exe" (
   echo Nenhuma atualizacao encontrada ^(StremioRPC.new.exe^).
@@ -13,7 +14,7 @@ timeout /t 2 /nobreak >nul
 move /y "StremioRPC.new.exe" "StremioRPC.exe" >nul 2>&1
 if exist "StremioRPC.new.exe" (
   set /a tries+=1
-  if %tries% lss 5 goto retry
+  if !tries! lss 5 goto retry
   echo Nao foi possivel substituir o StremioRPC.exe ^(ainda em uso^).
   pause
   exit /b 1

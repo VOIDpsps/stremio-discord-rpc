@@ -293,7 +293,11 @@ func (a *App) refresh() {
 		a.lastHookErr = st.HookError
 	}
 	if !a.stremioUp {
-		a.tracker.stremioOpened(st.OpenedAt, now)
+		opened := stremioStartedAt() // Windows process start; survives page reloads
+		if opened == 0 {
+			opened = st.OpenedAt
+		}
+		a.tracker.stremioOpened(opened, now)
 		logf("Stremio detectado (aberto às %s, eventos em tempo real: %v)",
 			a.tracker.sessionStart.Format("15:04:05"), st.Hook)
 		a.stremioUp, a.lastErr = true, ""

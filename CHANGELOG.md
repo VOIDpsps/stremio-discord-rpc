@@ -5,11 +5,23 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
-- Publicação no GitHub: CI, releases automáticas com SHA256 e atestado de origem do build.
+## [2.3.0] - 2026-12-28
 
-## [2.3.0] - 2026-12-26
+Primeira versão publicada no GitHub, depois de uma revisão completa e de uma auditoria pré-release.
 
-Revisão completa.
+### Publicação
+- Código no GitHub com CI: `gofmt`, `go vet` (Linux e Windows), testes com detector de corridas (incluindo Chrome e Node) e `govulncheck`.
+- O `.exe` das releases é compilado pelo GitHub Actions com a versão estável mais recente do Go, com o `SHA256SUMS.txt` e um atestado de origem verificável (`gh attestation verify`).
+- `SECURITY.md` com reporte privado de vulnerabilidades e modelos de issue.
+
+### Corrigido na auditoria pré-release
+- **Relógio do menu:** agora vem da hora em que o processo do Stremio abriu, informada pelo Windows. Antes vinha da página, que podia ser recarregada e zerar o relógio.
+- **Modo privacidade pausado:** o relógio continua mostrando o tempo no Stremio. Antes o Discord passava a contar desde a pausa.
+- **Atalho "Stremio (Discord)":** o RPC sempre fecha junto com o Stremio, mesmo com `run_mode` em `auto`. Editar o `config.json` durante o uso não troca mais o modo no meio da execução.
+- **Log:** mensagens de erro vindas da página passam pela mesma limpeza dos outros textos (sem quebras de linha forjadas).
+- **`update.bat`:** o limite de tentativas agora é respeitado.
+
+### Revisão completa
 
 Correções de problemas vistos no uso real e apontados por uma revisão automatizada (código, falhas silenciosas, testes e documentação):
 
@@ -44,6 +56,10 @@ Correções de problemas vistos no uso real e apontados por uma revisão automat
   Antes, ele contava o tempo desde a pausa. Agora mostra a posição do vídeo (ex.: 24:55) e é reajustado a cada ~10 s.
   O ícone de pausa mostra "Pausado em 24:55 de 47:00".
 
+## [2.1.1]
+
+Auditoria de segurança com testes de ataque automatizados (veja a seção Segurança do README): só conecta ao DevTools em `127.0.0.1`, ignora páginas fora de `trusted_hosts`, limpa títulos e links de addons, limita o tamanho das respostas, mascara a chave do TMDB, abre o pipe do Discord com `SECURITY_IDENTIFICATION`, nunca roda como administrador e carrega as DLLs do Windows pelo caminho do System32.
+
 ## [2.1.0]
 
 - **Tempo real:** pausar, retomar, avançar, trocar de episódio e voltar ao menu aparecem no Discord em cerca de 1 a 3 s.
@@ -74,3 +90,6 @@ Correções de problemas vistos no uso real e apontados por uma revisão automat
 ## [2.0.0]
 
 Reescrita completa em Go do StremioDiscordRichPresence 0.0.8 (C++/DLL), agora para o Stremio 5.
+
+[Não lançado]: https://github.com/VOIDpsps/stremio-discord-rpc/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.3.0

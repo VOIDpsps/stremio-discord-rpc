@@ -72,6 +72,27 @@ func processExitChan(pid uint32) <-chan struct{} {
 	return ch
 }
 
+// stremioProcessStart returns when the running Stremio process started
+// (Unix ms), or 0. It comes from Windows, not from the page, and does not
+// change when the page reloads.
+func stremioProcessStart() int64 {
+	pid := findStremioProcess()
+	if pid == 0 {
+		return 0
+	}
+	const processQueryLimitedInformation = 0x1000
+	h, _, _ := procOpenProcess.Call(processQueryLimitedInformation, 0, uintptr(pid))
+	if h == 0 {
+		return 0
+	}
+	defer syscall.CloseHandle(syscall.Handle(h))
+	var created, exited, kernel, user syscall.Filetime
+	if err := syscall.GetProcessTimes(syscall.Handle(h), &created, &exited, &kernel, &user); err != nil {
+		return 0
+	}
+	return created.Nanoseconds() / int64(time.Millisecond)
+}
+
 const shortcutName = "Stremio (Discord).lnk"
 
 // createShortcuts makes "Stremio (Discord)" on the Desktop and in the Start

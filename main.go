@@ -121,6 +121,12 @@ func main() {
 	}
 	defer release()
 
+	// Started by the "Stremio (Discord)" shortcut: always leave with Stremio,
+	// even when config.json says "auto" (no idle process left behind).
+	if *fromLaunch && cfg.RunMode != "launch" {
+		cfg.RunMode = "launch"
+	}
+
 	logf("%s %s iniciado (porta CDP %d, intervalo %ds)", appName, version, cfg.CDPPort, cfg.PollInterval)
 	run(&cfg)
 }
@@ -135,7 +141,7 @@ func installFlow(cfg Config, elevated, step bool) {
 		os.Exit(0)
 	}
 	if err != nil && isAccessDenied(err) && !elevated {
-		code, uerr := runElevated(fmt.Sprintf("--install --elevated-step"))
+		code, uerr := runElevated("--install --elevated-step")
 		if uerr != nil {
 			fail("Instalação cancelada: %v", uerr)
 		}
@@ -211,7 +217,10 @@ func run(cfg *Config) { runIn(cfg, filepath.Join(exeDir(), "config.json")) }
 func runIn(cfg *Config, cfgPath string) {
 	stop := stopSignalFn()
 
-	if cfg.RunMode == "always" {
+	// The mode is fixed for this process: config edits apply to the next
+	// session's settings but never switch the lifecycle mid-run.
+	mode := cfg.RunMode
+	if mode == "always" {
 		runSession(cfg, cfgPath, stop, nil)
 		return
 	}
@@ -220,7 +229,7 @@ func runIn(cfg *Config, cfgPath string) {
 	// again when it closes. "launch": started by the shortcut together with
 	// Stremio; exits when Stremio closes.
 	var deadline time.Time
-	if cfg.RunMode == "launch" {
+	if mode == "launch" {
 		deadline = time.Now().Add(90 * time.Second)
 	}
 	for {
@@ -240,8 +249,8 @@ func runIn(cfg *Config, cfgPath string) {
 		debugOn.Store(cfg.Debug || debugOn.Load())
 		logf("Stremio aberto (pid %d) — ativando", pid)
 		quit := runSession(cfg, cfgPath, stop, processExited(pid))
-		if quit || cfg.RunMode == "launch" {
-			if cfg.RunMode == "launch" && !quit {
+		if quit || mode == "launch" {
+			if mode == "launch" && !quit {
 				logf("Stremio fechado — encerrando (modo atalho)")
 			}
 			return

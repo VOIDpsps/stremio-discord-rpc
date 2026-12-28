@@ -3,6 +3,7 @@
 /build/
 /dist/
 /stremio-rpc
+/stremio-discord-rpc
 
 # Arquivos pessoais gerados pelo app ao lado do .exe
 config.json

@@ -113,7 +113,7 @@ type Texts struct {
 	Paused        string `json:"paused"`
 	MenuDetails   string `json:"menu_details"`
 	MenuState     string `json:"menu_state"`
-	DetailState   string `json:"detail_details"`
+	DetailPage    string `json:"detail_details"` // details line on a title page
 	Privacy       string `json:"privacy"`
 	ButtonInfo    string `json:"button_info"`
 	ButtonAnime   string `json:"button_anime"`
@@ -167,7 +167,7 @@ func defaultConfig() Config {
 			Paused:        "Pausado em {position} de {duration}",
 			MenuDetails:   "Navegando no catálogo",
 			MenuState:     "No menu",
-			DetailState:   "Vendo detalhes",
+			DetailPage:    "Vendo detalhes",
 			Privacy:       "Assistindo algo no Stremio",
 			ButtonInfo:    "Mais detalhes",
 			ButtonAnime:   "Ver no {site}",
@@ -296,7 +296,7 @@ func (c *Config) normalize() (fixes []string) {
 	fill(&t.Paused, dt.Paused)
 	fill(&t.MenuDetails, dt.MenuDetails)
 	fill(&t.MenuState, dt.MenuState)
-	fill(&t.DetailState, dt.DetailState)
+	fill(&t.DetailPage, dt.DetailPage)
 	fill(&t.Privacy, dt.Privacy)
 	fill(&t.ButtonInfo, dt.ButtonInfo)
 	fill(&t.ButtonAnime, dt.ButtonAnime)

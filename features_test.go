@@ -70,6 +70,21 @@ func TestPresenceFeatures(t *testing.T) {
 		t.Fatalf("privacy leaked: %s", b)
 	}
 
+	// Privacy mode paused: the clock stays "time in Stremio" (Discord would
+	// otherwise count from the pause) and shows no position.
+	tr := NewTracker()
+	tr.stremioOpened(now.Add(-30*time.Minute).UnixMilli(), now)
+	ps := playing("tt0903747", "tt0903747:2:3")
+	paused := true
+	ps.Paused = &paused
+	a = BuildPlayer(&c, ps, tr, now)
+	if a.Timestamps == nil || a.Timestamps.Start != now.Add(-30*time.Minute).UnixMilli() || a.Timestamps.End != 0 {
+		t.Fatalf("privacy paused clock: %+v", a.Timestamps)
+	}
+	if a.Assets.SmallText != "Pausado" {
+		t.Fatalf("privacy paused text: %q", a.Assets.SmallText)
+	}
+
 	// Blacklist by id (privacy) and by title (hide).
 	c = base
 	c.Privacy.Blacklist = []string{"tt0903747"}
@@ -100,7 +115,7 @@ func TestPresenceFeatures(t *testing.T) {
 	// Paused for longer than clear_paused_after_min -> cleared.
 	c = base
 	c.ClearPausedAfterMin = 10
-	tr := NewTracker()
+	tr = NewTracker()
 	p := playing("tt0903747", "tt0903747:2:3")
 	yes := true
 	p.Paused = &yes

@@ -30,7 +30,7 @@ Baixe o `.zip` da [última release](https://github.com/VOIDpsps/stremio-discord-
 - **Modo atalho (`launch`):** em `config.json` defina `"run_mode": "launch"` e rode `install.bat`. Ele só pede admin se precisar remover a porta de depuração deixada por uma instalação anterior no modo `auto`.
   Use o atalho **Stremio (Discord)**, criado na Área de Trabalho e no Menu Iniciar. Dá para fixá-lo na barra de tarefas no lugar do Stremio.
   Se abrir o Stremio pelo atalho original, o RPC não abre junto.
-- **Atualizar uma versão anterior:** com o `StremioRPC.new.exe` na pasta, rode `update.bat`.
+- **Atualizar uma versão anterior:** extraia o `.zip` novo numa pasta temporária, renomeie o `StremioRPC.exe` de lá para `StremioRPC.new.exe`, copie para a pasta atual e rode `update.bat`.
   Ele encerra a versão antiga, troca o arquivo e inicia a nova. O `config.json` é mantido, e as opções novas são adicionadas sozinhas.
 - **Sem admin:** use o modo atalho acima (`"run_mode": "launch"`). O RPC só fecha junto com o Stremio quando `run_mode` é `launch`; nos outros modos, ele fica em espera depois.
 - **Desinstalar:** `uninstall.bat`.
@@ -108,7 +108,7 @@ Comece sempre pelo **Diagnóstico** (bandeja ou `--diagnose`): ele aponta qual e
 
 ## Segurança
 
-A versão 2.1.1 passou por uma auditoria com testes de ataque automatizados (`attack_test.go` e o teste com Chrome real).
+A versão 2.1.1 passou por uma auditoria, revista novamente antes da 2.3.0, com testes de ataque automatizados (`attack_test.go` e o teste com Chrome real).
 
 **Modelo de ameaça:**
 - programas locais maliciosos;
@@ -136,12 +136,13 @@ A versão 2.1.1 passou por uma auditoria com testes de ataque automatizados (`at
 - **A porta de depuração:** enquanto o Stremio roda com ela, **programas locais** (inclusive de outra conta do mesmo PC) podem controlar a página do Stremio e a sessão logada.
   Ela só escuta em `127.0.0.1` (a rede não alcança), e o Chromium bloqueia conexões vindas de sites no navegador (checagem de Origin e Host).
   Em PC compartilhado, prefira o `--launch` a deixar o registro instalado, e use `uninstall.bat` quando não quiser o RPC.
+- **Outro programa se passando pelo Discord:** por padrão, qualquer programa da sua conta que crie o pipe `discord-ipc-0` antes do Discord recebe o que você está assistindo (o dono do pipe fica registrado no log). Com `"strict_discord_pipe": true` o app só conversa com os executáveis conhecidos (Discord, PTB, Canary, Development, Vesktop e Legcord); outros clientes, como o arRPC, deixam de funcionar.
 - **Malware já rodando na sua conta:** consegue ler os arquivos do Stremio de qualquer forma, com ou sem este app.
 - **Executável não assinado:** o Windows SmartScreen pode avisar. Confira o hash no `SHA256SUMS.txt` da release, verifique o atestado de origem (o `.exe` é compilado pelo GitHub Actions a partir deste código) ou compile você mesmo.
 
 ## Compilar
 
-Requer Go 1.24.7+ e nenhuma dependência externa.
+Requer Go 1.24.7+ (as releases usam a versão estável mais recente) e nenhuma dependência externa.
 
 ```
 git clone https://github.com/VOIDpsps/stremio-discord-rpc
