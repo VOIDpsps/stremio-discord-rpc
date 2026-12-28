@@ -1,22 +1,32 @@
 name: Release
 
+# Dispara ao publicar uma release no GitHub (aba Releases → Draft a new
+# release → tag vX.Y.Z na main → Publish). O workflow testa, compila e anexa
+# os arquivos e as notas do CHANGELOG à própria release.
 on:
-  push:
-    tags: ["v*.*.*"]
+  release:
+    types: [published]
 
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
     permissions:
-      contents: write      # criar a Release
+      contents: write      # editar a release e anexar os arquivos
       id-token: write      # atestado de origem do build
       attestations: write
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.release.tag_name }}
           persist-credentials: false
       - uses: actions/setup-go@v7
         with:
@@ -28,7 +38,7 @@ jobs:
 
       - name: A tag bate com a versão do código e do CHANGELOG
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${TAG#v}"
           grep -q "version = \"${VERSION}\"" main.go || { echo "::error::main.go não está na versão ${VERSION}"; exit 1; }
           grep -q "^## \[${VERSION}\]" CHANGELOG.md || { echo "::error::CHANGELOG.md não tem a seção ${VERSION}"; exit 1; }
 
@@ -55,7 +65,7 @@ jobs:
 
       - name: Empacotar
         run: |
-          NAME="StremioRPC-${GITHUB_REF_NAME}-windows-x64"
+          NAME="StremioRPC-${TAG}-windows-x64"
           mkdir "$NAME"
           cp StremioRPC.exe scripts/*.bat README.md CHANGELOG.md LICENSE "$NAME/"
           zip -r "$NAME.zip" "$NAME"
@@ -69,16 +79,16 @@ jobs:
             StremioRPC.exe
             StremioRPC-*.zip
 
-      - name: Publicar Release
+      - name: Anexar arquivos e notas à release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${TAG#v}"
           awk -v tag="$VERSION" '
             index($0, "## [" tag "]") == 1 {on=1; next}
             on && /^## \[/ {exit}
             on {print}' CHANGELOG.md > notes.md
           printf '\n---\nConfira o download: `sha256sum` contra o SHA256SUMS.txt ou `gh attestation verify StremioRPC.exe --repo %s`.\n' "$GITHUB_REPOSITORY" >> notes.md
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --title "StremioRPC $GITHUB_REF_NAME" --notes-file notes.md \
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "StremioRPC $TAG" --notes-file notes.md
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
             StremioRPC-*.zip StremioRPC.exe SHA256SUMS.txt

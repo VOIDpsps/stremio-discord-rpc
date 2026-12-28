@@ -154,7 +154,7 @@ go test -race ./...   # inclui ponta a ponta com Chrome headless, Discord simula
 O ícone e o manifesto ficam embutidos via `rsrc_windows_amd64.syso`, gerado a partir de `assets/icon.ico` e `assets/app.manifest` com `python3 assets/ico2syso.py assets/icon.ico rsrc_windows_amd64.syso assets/app.manifest`.
 Os scripts `install.bat`, `uninstall.bat` e `update.bat` ficam em `scripts/` e vão junto no `.zip` da release.
 
-**Publicar uma versão:** atualize `CHANGELOG.md` e `version` em `main.go`, faça o commit e crie a tag (`git tag v2.3.1 && git push origin v2.3.1`). O GitHub Actions testa, compila, gera o `.zip`, o `SHA256SUMS.txt` e o atestado de origem, e publica a release.
+**Publicar uma versão:** atualize `CHANGELOG.md` e `version` em `main.go` e faça o commit na `main`. No GitHub, em *Releases → Draft a new release*, crie a tag `vX.Y.Z` na `main` e clique em *Publish release*. O GitHub Actions confere se a tag bate com o código e o CHANGELOG, testa, compila e anexa à release o `.zip`, o `.exe`, o `SHA256SUMS.txt` e o atestado de origem, com as notas tiradas do CHANGELOG.
 
 ## Contribuir e reportar falhas
 
