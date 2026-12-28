@@ -166,9 +166,10 @@ func TestRestoreAfterMovingStremioRPC(t *testing.T) {
 		t.Fatalf("replace: %d %v", n, err)
 	}
 	moved := `E:\Tools\StremioRPC\StremioRPC.exe`
-	// Re-install from the new place: the old-path shortcut still counts.
-	if n, _ := replaceStremioShortcuts(moved, false); n != 1 {
-		t.Fatalf("old-path shortcut not recognised: %d", n)
+	// Re-install from the new place: the old-path shortcut is pointed at
+	// the new one, keeping the original copy.
+	if n, _ := replaceStremioShortcuts(moved, false); n != 1 || fs.info[desk].Target != moved {
+		t.Fatalf("old-path shortcut not moved: %d %+v", n, fs.info[desk])
 	}
 	if n, err := restoreStremioShortcuts(moved); n != 1 || err != nil || readStr(t, desk) != "orig-desk" {
 		t.Fatalf("restore after move: %d %v %q", n, err, readStr(t, desk))

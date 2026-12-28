@@ -9,7 +9,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Novo
 - **O modo atalho (`launch`) é o padrão e assume os atalhos do próprio Stremio.** O `install.bat` faz os atalhos do Stremio (Área de Trabalho, Menu Iniciar e barra de tarefas) abrirem o Stremio com o StremioRPC junto, mantendo ícone e nome. Não precisa de administrador e nada fica em segundo plano.
-  - Cada atalho original é copiado antes; o `uninstall.bat` os restaura, mesmo que a pasta do StremioRPC tenha sido movida. Um atalho apagado por você continua apagado, e um atalho fixado depois da instalação volta a abrir o Stremio.
+  - Cada atalho original é copiado antes; o `uninstall.bat` os restaura, mesmo que a pasta do StremioRPC tenha sido movida (e rodar o `install.bat` na pasta nova aponta os atalhos para ela). Um atalho apagado por você continua apagado, e um atalho fixado depois da instalação volta a abrir o Stremio.
   - Instalar ou desinstalar como administrador não mexe nos atalhos e avisa para rodar o `.bat` normalmente.
   - Atalhos que não podem ser alterados (por exemplo, os de todos os usuários, sem administrador) não são tentados de novo a cada abertura, só ao rodar o `install.bat`.
   - Se uma atualização do Stremio recriar um atalho, ele é assumido de novo na próxima abertura.

@@ -147,18 +147,33 @@ func replaceStremioShortcuts(self string, quiet bool) (int, error) {
 	skipped := loadSkipped()
 
 	ours := 0
-	var cands []string
+	var cands, stale []string
 	for _, l := range found {
 		switch {
 		case isOurs(l, self):
-			if _, ok := backed[strings.ToLower(l.Path)]; ok {
+			if _, ok := backed[strings.ToLower(l.Path)]; !ok {
+				continue
+			}
+			if samePath(l.Target, self) {
 				ours++ // already replaced earlier
+			} else {
+				stale = append(stale, l.Path) // StremioRPC was moved: point at the new place
 			}
 		case samePath(l.Target, stremio) && strings.TrimSpace(l.Args) == "":
 			if quiet && skipped[strings.ToLower(l.Path)] {
 				continue
 			}
 			cands = append(cands, l.Path)
+		}
+	}
+	if len(stale) > 0 {
+		done, err := retargetShortcutsFn(stale, self, "--launch")
+		for _, p := range done {
+			ours++
+			logf("atalho do Stremio atualizado para a nova pasta do StremioRPC: %s", p)
+		}
+		if err != nil {
+			logf("atalhos do Stremio na pasta antiga: %v", err)
 		}
 	}
 	if len(cands) == 0 {
