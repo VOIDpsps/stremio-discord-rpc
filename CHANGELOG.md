@@ -5,6 +5,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [2.5.1] - 2026-12-28
+
 ### Corrigido
 - **Relógio do menu depois de assistir algo:** ao voltar para o catálogo, o card mostrava o tempo desde que o Stremio abriu, incluindo o filme inteiro (ex.: "No menu · 1:01:57" logo depois de um filme). Agora ele conta a partir de quando você saiu do player. Logo depois de abrir o Stremio, continua contando desde a abertura.
 
@@ -117,7 +119,8 @@ Auditoria de segurança com testes de ataque automatizados (veja a seção Segur
 
 Reescrita completa em Go do StremioDiscordRichPresence 0.0.8 (C++/DLL), agora para o Stremio 5.
 
-[Não lançado]: https://github.com/VOIDpsps/stremio-discord-rpc/compare/v2.5.0...HEAD
+[Não lançado]: https://github.com/VOIDpsps/stremio-discord-rpc/compare/v2.5.1...HEAD
+[2.5.1]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.5.1
 [2.5.0]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.5.0
 [2.4.0]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.4.0
 [2.3.0]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.3.0
