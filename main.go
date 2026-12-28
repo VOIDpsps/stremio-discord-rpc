@@ -17,7 +17,7 @@ import (
 const appName = "StremioRPC"
 
 var (
-	version = "2.3.0"
+	version = "2.4.0"
 	debugOn atomic.Bool // read by several goroutines (CDP, diagnostics)
 	logPath string      // the log file actually in use (tray "Abrir log")
 	logger  = log.New(os.Stderr, "", log.LstdFlags)

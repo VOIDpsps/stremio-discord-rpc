@@ -5,6 +5,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [2.4.0] - 2026-12-28
+
 ### Novo
 - **7 idiomas:** português, inglês, espanhol, francês, alemão, italiano e japonês no card do Discord, na bandeja, nos avisos de instalação e no diagnóstico.
   - O idioma segue o do Windows (`"language": "auto"`) e pode ser trocado pelo submenu **Idioma** da bandeja, sem reiniciar.
@@ -101,5 +103,6 @@ Auditoria de segurança com testes de ataque automatizados (veja a seção Segur
 
 Reescrita completa em Go do StremioDiscordRichPresence 0.0.8 (C++/DLL), agora para o Stremio 5.
 
-[Não lançado]: https://github.com/VOIDpsps/stremio-discord-rpc/compare/v2.3.0...HEAD
+[Não lançado]: https://github.com/VOIDpsps/stremio-discord-rpc/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.4.0
 [2.3.0]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.3.0
