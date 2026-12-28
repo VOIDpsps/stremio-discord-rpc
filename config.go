@@ -1,0 +1,374 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+)
+
+// Config is persisted as config.json next to the executable. Keys missing
+// from the file get their defaults, and the file is rewritten so new
+// options become visible to the user.
+type Config struct {
+	// Discord application ID. Its name is the "Stremio" in "Assistindo
+	// Stremio" unless activity_name overrides it.
+	ClientID string `json:"client_id"`
+
+	// Port of the WebView2 DevTools endpoint inside Stremio: written to the
+	// registry by --install (auto/always) or passed by --launch (launch).
+	CDPPort int `json:"cdp_port"`
+
+	// Seconds between safety polls (1-60). With realtime on, changes arrive
+	// instantly and this only catches what the page hook could not see.
+	PollInterval int `json:"poll_interval"`
+
+	// "auto": waits in the background (no icon, no connections) and only
+	// activates while Stremio is open. "launch": no background process at
+	// all — use the "Stremio (Discord)" shortcut, which opens Stremio and
+	// StremioRPC together; it exits with Stremio. "always": old behaviour.
+	RunMode  string `json:"run_mode"`
+	Realtime bool   `json:"realtime"`
+	TrayIcon bool   `json:"tray_icon"`
+
+	ShowInMenu          bool `json:"show_in_menu"`
+	ShowWhenPaused      bool `json:"show_when_paused"`
+	ShowButtons         bool `json:"show_buttons"`
+	ShowEpisodeThumb    bool `json:"show_episode_thumbnail"`
+	ShowEpisodeProgress bool `json:"show_episode_progress"`
+
+	// Clear the presence after this many minutes paused / idle in the menu
+	// (0 = never).
+	ClearPausedAfterMin int `json:"clear_paused_after_min"`
+	ClearMenuAfterMin   int `json:"clear_menu_after_min"`
+
+	// "elapsed_total" (bar), "elapsed", "remaining" or "none".
+	TimeDisplay string `json:"time_display"`
+
+	// While paused: "position" keeps Discord's clock on the playback
+	// position (re-sent whenever it drifted ≥8 s); "none" lets Discord
+	// count the time since the pause.
+	PausedTimer string `json:"paused_timer"`
+
+	// "poster" or "episode" (episode thumbnail when there is one).
+	LargeImage string `json:"large_image"`
+
+	// Replaces the app name in "Assistindo <...>". Empty keeps the Discord
+	// app's name. Templates allowed, e.g. "{name}".
+	ActivityName string `json:"activity_name"`
+
+	// "web" (https://web.stremio.com) or "app" (stremio://).
+	LinkTarget string `json:"link_target"`
+
+	// Member-list status line: "name", "details" or "state".
+	StatusDisplay string `json:"status_display"`
+
+	// Origins whose pages may be read (see security.go). Add an entry only
+	// if the diagnostics say Stremio's page is "não confiável".
+	TrustedHosts []string `json:"trusted_hosts"`
+
+	// Only talk to a Discord pipe served by a known Discord executable (see
+	// knownDiscordProcs in discord.go). Off by default to support other
+	// clients; the server process is always logged.
+	StrictDiscordPipe bool `json:"strict_discord_pipe"`
+
+	Privacy Privacy `json:"privacy"`
+	TMDB    TMDB    `json:"tmdb"`
+	Text    Texts   `json:"text"`
+	Images  Images  `json:"images"`
+
+	Debug bool `json:"debug"`
+}
+
+type Privacy struct {
+	// Shows only text.privacy ("Assistindo algo no Stremio").
+	Enabled bool `json:"enabled"`
+	// IMDb/anime ids (tt0903747, kitsu:7442) or parts of titles.
+	Blacklist []string `json:"blacklist"`
+	// What blacklisted titles show: "privacy" or "hide".
+	BlacklistMode string `json:"blacklist_mode"`
+	// Content types never shown in detail: "movie", "series", "tv", "channel".
+	HideTypes []string `json:"hide_types"`
+}
+
+// TMDB is optional: with an API key, titles and episode names come in the
+// chosen language (e.g. pt-BR) even when the Stremio addon serves English.
+type TMDB struct {
+	APIKey   string `json:"api_key"`
+	Language string `json:"language"`
+}
+
+// Texts are templates. Placeholders: {name} {year} {season} {episode}
+// {episode_name} {type} {title} {site} {position} {duration}.
+type Texts struct {
+	Details       string `json:"details"`
+	StateSeries   string `json:"state_series"`
+	StateAnime    string `json:"state_anime"`
+	StateMovie    string `json:"state_movie"`
+	LargeText     string `json:"large_text"`
+	Playing       string `json:"playing"`
+	Paused        string `json:"paused"`
+	MenuDetails   string `json:"menu_details"`
+	MenuState     string `json:"menu_state"`
+	DetailState   string `json:"detail_details"`
+	Privacy       string `json:"privacy"`
+	ButtonInfo    string `json:"button_info"`
+	ButtonAnime   string `json:"button_anime"`
+	ButtonStremio string `json:"button_stremio"`
+}
+
+type Images struct {
+	Logo   string `json:"logo"`
+	Paused string `json:"paused"`
+}
+
+const (
+	defaultLogo   = "https://raw.githubusercontent.com/Stremio/stremio-web/development/assets/images/icon_512x512.png"
+	defaultPaused = "https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/72x72/23f8.png"
+)
+
+// Image URLs shipped by older versions that no longer load in Discord.
+var deadImages = map[string]string{
+	"https://raw.githubusercontent.com/Stremio/stremio-web/development/images/icon.png":            defaultLogo,
+	"https://raw.githubusercontent.com/Stremio/stremio-web/refs/heads/development/images/icon.png": defaultLogo,
+	"https://i.imgur.com/eCUJpm9.png": defaultPaused,
+}
+
+func defaultConfig() Config {
+	return Config{
+		ClientID:            "997798118185771059",
+		CDPPort:             9339,
+		PollInterval:        5,
+		RunMode:             "auto",
+		Realtime:            true,
+		TrayIcon:            true,
+		ShowInMenu:          true,
+		ShowWhenPaused:      true,
+		ShowButtons:         true,
+		ShowEpisodeProgress: true,
+		TimeDisplay:         "elapsed_total",
+		PausedTimer:         "position",
+		LargeImage:          "poster",
+		LinkTarget:          "web",
+		StatusDisplay:       "details",
+		TrustedHosts:        append([]string(nil), defaultTrustedHosts...),
+		Privacy:             Privacy{Blacklist: []string{}, BlacklistMode: "privacy", HideTypes: []string{}},
+		TMDB:                TMDB{Language: "pt-BR"},
+		Text: Texts{
+			Details:       "{name}",
+			StateSeries:   "T{season}:E{episode} · {episode_name}",
+			StateAnime:    "Ep. {episode} · {episode_name}",
+			StateMovie:    "{year}",
+			LargeText:     "{name} ({year})",
+			Playing:       "Assistindo",
+			Paused:        "Pausado em {position} de {duration}",
+			MenuDetails:   "Navegando no catálogo",
+			MenuState:     "No menu",
+			DetailState:   "Vendo detalhes",
+			Privacy:       "Assistindo algo no Stremio",
+			ButtonInfo:    "Mais detalhes",
+			ButtonAnime:   "Ver no {site}",
+			ButtonStremio: "Assistir no Stremio",
+		},
+		Images: Images{Logo: defaultLogo, Paused: defaultPaused},
+	}
+}
+
+func exeDir() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return "."
+	}
+	return filepath.Dir(exe)
+}
+
+// loadConfig reads config.json, filling missing keys with defaults and
+// rewriting the file so new options show up for the user.
+func loadConfig(path string) (Config, error) {
+	cfg := defaultConfig()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			if err := saveConfig(path, cfg); err != nil {
+				logf("não foi possível criar config.json (%v) — usando padrões", err)
+			}
+			return cfg, nil
+		}
+		return cfg, err
+	}
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		return defaultConfig(), err // the user's file is left untouched
+	}
+	for _, fix := range cfg.normalize() {
+		logf("config.json: %s", fix)
+	}
+	if err := saveConfig(path, cfg); err != nil {
+		logf("não foi possível regravar config.json com as opções novas: %v", err)
+	}
+	return cfg, nil
+}
+
+// readConfig loads config.json without ever writing it (elevated runs).
+func readConfig(path string) (Config, error) {
+	cfg := defaultConfig()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return cfg, nil
+		}
+		return cfg, err
+	}
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		return defaultConfig(), err
+	}
+	cfg.normalize()
+	return cfg, nil
+}
+
+// normalize fills defaults and fixes invalid values, returning a
+// description of each invalid value it replaced (logged by loadConfig).
+func (c *Config) normalize() (fixes []string) {
+	d := defaultConfig()
+	oneOf := func(v *string, def string, allowed ...string) {
+		for _, a := range allowed {
+			if *v == a {
+				return
+			}
+		}
+		if *v != "" {
+			fixes = append(fixes, fmt.Sprintf("valor inválido %q trocado por %q (aceitos: %s)", *v, def, strings.Join(allowed, ", ")))
+		}
+		*v = def
+	}
+	if c.ClientID == "" {
+		c.ClientID = d.ClientID
+	}
+	if c.CDPPort < 1024 || c.CDPPort > 65535 {
+		c.CDPPort = d.CDPPort
+	}
+	if c.PollInterval < 1 || c.PollInterval > 60 {
+		c.PollInterval = d.PollInterval
+	}
+	if c.ClearPausedAfterMin < 0 {
+		c.ClearPausedAfterMin = 0
+	}
+	if c.ClearMenuAfterMin < 0 {
+		c.ClearMenuAfterMin = 0
+	}
+	oneOf(&c.LinkTarget, "web", "web", "app")
+	oneOf(&c.RunMode, "auto", "auto", "launch", "always")
+	oneOf(&c.StatusDisplay, d.StatusDisplay, "name", "details", "state")
+	oneOf(&c.TimeDisplay, d.TimeDisplay, "elapsed_total", "elapsed", "remaining", "none")
+	oneOf(&c.LargeImage, d.LargeImage, "poster", "episode")
+	oneOf(&c.PausedTimer, d.PausedTimer, "position", "none")
+	if c.Text.Paused == "Pausado" { // default of 2.0/2.1
+		c.Text.Paused = d.Text.Paused
+	}
+	oneOf(&c.Privacy.BlacklistMode, "privacy", "privacy", "hide")
+	if len(c.TrustedHosts) == 0 {
+		c.TrustedHosts = append([]string(nil), defaultTrustedHosts...)
+	}
+	if c.Privacy.Blacklist == nil {
+		c.Privacy.Blacklist = []string{}
+	}
+	if c.Privacy.HideTypes == nil {
+		c.Privacy.HideTypes = []string{}
+	}
+	if c.TMDB.Language == "" {
+		c.TMDB.Language = d.TMDB.Language
+	}
+
+	fill := func(dst *string, def string) {
+		if *dst == "" {
+			*dst = def
+		}
+	}
+	t, dt := &c.Text, d.Text
+	fill(&t.Details, dt.Details)
+	fill(&t.StateSeries, dt.StateSeries)
+	fill(&t.StateAnime, dt.StateAnime)
+	fill(&t.StateMovie, dt.StateMovie)
+	fill(&t.LargeText, dt.LargeText)
+	fill(&t.Playing, dt.Playing)
+	fill(&t.Paused, dt.Paused)
+	fill(&t.MenuDetails, dt.MenuDetails)
+	fill(&t.MenuState, dt.MenuState)
+	fill(&t.DetailState, dt.DetailState)
+	fill(&t.Privacy, dt.Privacy)
+	fill(&t.ButtonInfo, dt.ButtonInfo)
+	fill(&t.ButtonAnime, dt.ButtonAnime)
+	fill(&t.ButtonStremio, dt.ButtonStremio)
+
+	if v, ok := deadImages[c.Images.Logo]; ok {
+		c.Images.Logo = v
+	}
+	if v, ok := deadImages[c.Images.Paused]; ok {
+		c.Images.Paused = v
+	}
+	fill(&c.Images.Logo, d.Images.Logo)
+	fill(&c.Images.Paused, d.Images.Paused)
+	return fixes
+}
+
+var configMu sync.Mutex
+
+func saveConfig(path string, cfg Config) error {
+	configMu.Lock()
+	defer configMu.Unlock()
+	data, err := json.MarshalIndent(cfg, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	return nil
+}
+
+// hiddenType reports whether privacy.hide_types covers typ.
+func (p *Privacy) hiddenType(typ string) bool {
+	for _, t := range p.HideTypes {
+		if strings.EqualFold(strings.TrimSpace(t), typ) {
+			return true
+		}
+	}
+	return false
+}
+
+// blacklisted reports whether an id or title matches privacy.blacklist.
+func (p *Privacy) blacklisted(id, name string) bool {
+	lname := strings.ToLower(name)
+	for _, b := range p.Blacklist {
+		b = strings.TrimSpace(b)
+		if b == "" {
+			continue
+		}
+		if strings.EqualFold(b, id) || (strings.Contains(b, ":") && strings.HasPrefix(id, b+":")) {
+			return true
+		}
+		if !looksLikeID(b) && lname != "" && strings.Contains(lname, strings.ToLower(b)) {
+			return true
+		}
+	}
+	return false
+}
+
+func looksLikeID(s string) bool {
+	if strings.HasPrefix(s, "tt") && len(s) > 2 && strings.Trim(s[2:], "0123456789") == "" {
+		return true
+	}
+	if i := strings.Index(s, ":"); i > 0 {
+		_, ok := animeSites[s[:i]]
+		return ok
+	}
+	return false
+}
