@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **Scoop:** `scoop bucket add stremio-rpc https://github.com/VOIDpsps/stremio-discord-rpc`, then `scoop install stremio-rpc`. The Release workflow updates the bucket on every release.
+- **winget** manifests (`VOIDpsps.StremioRPC`) and a job that opens the winget-pkgs pull request on each release once enabled.
+- Release workflow ready for free code signing through the SignPath Foundation (`CODE_SIGNING.md`); it turns on when the SignPath settings are added.
+
+### Changed
+- When installed by Scoop or winget, settings, log and `status.json` live in `%APPDATA%\StremioRPC`, so updates do not erase them. Portable copies keep them next to the `.exe`.
+
 ## [2.5.1] - 2026-12-28
 
 ### Fixed

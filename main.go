@@ -43,7 +43,7 @@ func main() {
 	shortcut := flag.Bool("shortcut", false, "cria o atalho \"Stremio (Discord)\" (Área de Trabalho e Menu Iniciar)")
 	flag.Parse()
 
-	dir := exeDir()
+	dir := dataDir()
 	cfgPath := filepath.Join(dir, "config.json")
 	elevated := isElevated()
 
@@ -243,7 +243,7 @@ func uninstallFlow(elevated, step bool) {
 	notify(T(mUninstalled))
 }
 
-func run(cfg *Config) { runIn(cfg, filepath.Join(exeDir(), "config.json")) }
+func run(cfg *Config) { runIn(cfg, filepath.Join(dataDir(), "config.json")) }
 
 func runIn(cfg *Config, cfgPath string) {
 	stop := stopSignalFn()

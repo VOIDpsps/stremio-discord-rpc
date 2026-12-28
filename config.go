@@ -175,12 +175,46 @@ func defaultConfig() Config {
 	}
 }
 
-func exeDir() string {
+// dataDir is where config.json, the log and status.json live: next to the
+// .exe for a portable copy, or %APPDATA%\StremioRPC when a package manager
+// (Scoop, winget) owns the program folder — those folders are replaced on
+// every update and would lose the settings.
+func dataDir() string {
 	exe, err := os.Executable()
 	if err != nil {
 		return "."
 	}
+	if real, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = real
+	}
+	if managedInstall(exe) {
+		return managedDataDir(filepath.Dir(exe))
+	}
 	return filepath.Dir(exe)
+}
+
+// managedDataDir returns %APPDATA%\StremioRPC, creating it, or fallback if
+// that is not possible. Scoop and winget replace the install folder on every
+// update, so settings kept next to the .exe would be lost.
+func managedDataDir(fallback string) string {
+	base, err := userConfigDirFn()
+	if err != nil {
+		return fallback
+	}
+	dir := filepath.Join(base, appName)
+	if os.MkdirAll(dir, 0o700) != nil {
+		return fallback
+	}
+	return dir
+}
+
+var userConfigDirFn = os.UserConfigDir
+
+// managedInstall reports whether exe lives in a folder that Scoop or winget
+// manages (paths compared case-insensitively, either slash).
+func managedInstall(exe string) bool {
+	p := strings.ToLower(strings.ReplaceAll(exe, `\`, "/"))
+	return strings.Contains(p, "/scoop/apps/") || strings.Contains(p, "/microsoft/winget/packages/")
 }
 
 // loadConfig reads config.json, filling missing keys with defaults and

@@ -30,7 +30,17 @@ Stremio 5 (WebView2) ──DevTools (127.0.0.1:9339)──▶ StremioRPC.exe ─
 
 ## Instalação e atualização
 
-Baixe o `.zip` da [última release](https://github.com/VOIDpsps/stremio-discord-rpc/releases/latest), extraia numa pasta fixa (ex.: `C:\StremioRPC`) e siga um dos modos abaixo. Confira o arquivo com o `SHA256SUMS.txt` da release ou com `gh attestation verify StremioRPC.exe --repo VOIDpsps/stremio-discord-rpc`.
+**Pelo Scoop:**
+```
+scoop bucket add stremio-rpc https://github.com/VOIDpsps/stremio-discord-rpc
+scoop install stremio-rpc
+StremioRPC --install
+```
+Para atualizar, `scoop update stremio-rpc`. As configurações ficam em `%APPDATA%\StremioRPC`. Rode `StremioRPC --uninstall` antes de `scoop uninstall stremio-rpc` para restaurar os atalhos do Stremio.
+
+**Pelo winget** (quando o pacote for aceito): `winget install VOIDpsps.StremioRPC` e depois `StremioRPC --install`.
+
+**Manualmente:** Baixe o `.zip` da [última release](https://github.com/VOIDpsps/stremio-discord-rpc/releases/latest), extraia numa pasta fixa (ex.: `C:\StremioRPC`) e siga um dos modos abaixo. Confira o arquivo com o `SHA256SUMS.txt` da release ou com `gh attestation verify StremioRPC.exe --repo VOIDpsps/stremio-discord-rpc`.
 
 - **Primeira vez:** feche o Stremio e rode `install.bat`. Pronto: abra o Stremio como sempre.
   O instalador faz os **atalhos do próprio Stremio** (Área de Trabalho, Menu Iniciar e o fixado na barra de tarefas) abrirem o Stremio com o StremioRPC junto. O ícone e o nome continuam os mesmos, não precisa de administrador e nada fica rodando em segundo plano: o StremioRPC fecha junto com o Stremio.

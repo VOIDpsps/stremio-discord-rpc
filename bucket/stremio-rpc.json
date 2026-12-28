@@ -1,0 +1,30 @@
+{
+    "version": "2.5.1",
+    "description": "Discord Rich Presence for Stremio 5: shows what you're watching in real time.",
+    "homepage": "https://github.com/VOIDpsps/stremio-discord-rpc",
+    "license": "GPL-3.0-only",
+    "notes": [
+        "Run 'StremioRPC --install' once: Stremio's own shortcuts will then open Stremio together with StremioRPC.",
+        "Settings live in %APPDATA%\\StremioRPC. Run 'StremioRPC --uninstall' before 'scoop uninstall stremio-rpc' to restore Stremio's shortcuts."
+    ],
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/VOIDpsps/stremio-discord-rpc/releases/download/v2.5.1/StremioRPC-v2.5.1-windows-x64.zip",
+            "hash": "23f217500baaf863ee67a38af32a2509a3ecf6ace684f5d42c951dfa9780b3c4",
+            "extract_dir": "StremioRPC-v2.5.1-windows-x64"
+        }
+    },
+    "bin": "StremioRPC.exe",
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/VOIDpsps/stremio-discord-rpc/releases/download/v$version/StremioRPC-v$version-windows-x64.zip",
+                "extract_dir": "StremioRPC-v$version-windows-x64",
+                "hash": {
+                    "url": "$baseurl/SHA256SUMS.txt"
+                }
+            }
+        }
+    }
+}

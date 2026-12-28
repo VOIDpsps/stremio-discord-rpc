@@ -63,6 +63,37 @@ jobs:
           go version
           go build -trimpath -ldflags "-s -w -H=windowsgui" -o StremioRPC.exe .
 
+      # Code signing through the SignPath Foundation (free for open source).
+      # Skipped until the repository variables SIGNPATH_ORGANIZATION_ID,
+      # SIGNPATH_PROJECT_SLUG, SIGNPATH_POLICY_SLUG and the secret
+      # SIGNPATH_API_TOKEN are set (see CODE_SIGNING.md).
+      - name: Upload unsigned executable for signing
+        id: unsigned
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-exe
+          path: StremioRPC.exe
+          retention-days: 1
+
+      - name: Sign with SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Use the signed executable
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        run: |
+          test -f signed/StremioRPC.exe
+          mv -f signed/StremioRPC.exe StremioRPC.exe
+
       - name: Package
         run: |
           NAME="StremioRPC-${TAG}-windows-x64"
@@ -92,3 +123,60 @@ jobs:
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "StremioRPC $TAG" --notes-file notes.md
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
             StremioRPC-*.zip StremioRPC.exe SHA256SUMS.txt
+
+  # Keeps the Scoop manifest in bucket/ pointing at the new release.
+  scoop:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Update bucket/stremio-rpc.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${TAG#v}"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt
+          HASH=$(awk -v f="StremioRPC-${TAG}-windows-x64.zip" '$2 == f {print $1}' SHA256SUMS.txt)
+          test -n "$HASH"
+          python3 - "$VERSION" "$TAG" "$HASH" <<'PY'
+          import json, sys
+          version, tag, sha = sys.argv[1:]
+          p = "bucket/stremio-rpc.json"
+          m = json.load(open(p, encoding="utf-8"))
+          name = f"StremioRPC-{tag}-windows-x64"
+          m["version"] = version
+          a = m["architecture"]["64bit"]
+          a["url"] = f"https://github.com/VOIDpsps/stremio-discord-rpc/releases/download/{tag}/{name}.zip"
+          a["hash"] = sha
+          a["extract_dir"] = name
+          open(p, "w", encoding="utf-8").write(json.dumps(m, indent=4, ensure_ascii=False) + "\n")
+          PY
+          rm SHA256SUMS.txt
+          if git diff --quiet; then echo "already up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Scoop: StremioRPC ${VERSION}"
+          git push origin HEAD:main
+
+  # Opens the winget-pkgs pull request for the new version. Needs the
+  # package to exist in winget already (first version submitted by hand),
+  # the repository variable WINGET_ENABLED=true and the secret WINGET_TOKEN
+  # (classic token with public_repo). See packaging/winget/README.md.
+  winget:
+    needs: release
+    if: ${{ vars.WINGET_ENABLED == 'true' }}
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: vedantmgoyal9/winget-releaser@main
+        with:
+          identifier: VOIDpsps.StremioRPC
+          installers-regex: '\.zip$'
+          token: ${{ secrets.WINGET_TOKEN }}

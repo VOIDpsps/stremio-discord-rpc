@@ -30,7 +30,17 @@ Stremio 5 (WebView2) ──DevTools (127.0.0.1:9339)──▶ StremioRPC.exe ─
 
 ## Installing and updating
 
-Download the `.zip` from the [latest release](https://github.com/VOIDpsps/stremio-discord-rpc/releases/latest), extract it to a permanent folder (e.g. `C:\StremioRPC`) and pick one of the modes below. Check the file against the release's `SHA256SUMS.txt` or with `gh attestation verify StremioRPC.exe --repo VOIDpsps/stremio-discord-rpc`.
+**With Scoop:**
+```
+scoop bucket add stremio-rpc https://github.com/VOIDpsps/stremio-discord-rpc
+scoop install stremio-rpc
+StremioRPC --install
+```
+Updates come with `scoop update stremio-rpc`. Settings live in `%APPDATA%\StremioRPC`. Run `StremioRPC --uninstall` before `scoop uninstall stremio-rpc` to restore Stremio's shortcuts.
+
+**With winget** (once the package is accepted): `winget install VOIDpsps.StremioRPC`, then `StremioRPC --install`.
+
+**By hand:** Download the `.zip` from the [latest release](https://github.com/VOIDpsps/stremio-discord-rpc/releases/latest), extract it to a permanent folder (e.g. `C:\StremioRPC`) and pick one of the modes below. Check the file against the release's `SHA256SUMS.txt` or with `gh attestation verify StremioRPC.exe --repo VOIDpsps/stremio-discord-rpc`.
 
 - **First time:** close Stremio and run `install.bat`. That's it: open Stremio as always.
   The installer makes **Stremio's own shortcuts** (Desktop, Start menu and the taskbar pin) open Stremio together with StremioRPC. Icon and name stay the same, no admin rights are needed and nothing keeps running in the background: StremioRPC closes with Stremio.
