@@ -14,6 +14,8 @@ Primeira versão publicada no GitHub, depois de uma revisão completa e de uma a
 - O `.exe` das releases é compilado pelo GitHub Actions com a versão estável mais recente do Go, com o `SHA256SUMS.txt` e um atestado de origem verificável (`gh attestation verify`).
 - `SECURITY.md` com reporte privado de vulnerabilidades e modelos de issue.
 
+- App próprio no Discord ("Stremio", ID `1587195248851943476`). Antes o padrão era o app do projeto original: se ele fosse apagado, a presença pararia de funcionar. Quem tem o ID antigo no `config.json` é migrado automaticamente; um ID personalizado é mantido.
+
 ### Corrigido na auditoria pré-release
 - **Relógio do menu:** agora vem da hora em que o processo do Stremio abriu, informada pelo Windows. Antes vinha da página, que podia ser recarregada e zerar o relógio.
 - **Modo privacidade pausado:** o relógio continua mostrando o tempo no Stremio. Antes o Discord passava a contar desde a pausa.

@@ -139,7 +139,7 @@ func TestDiscordDropsRefusedName(t *testing.T) {
 	logger.SetOutput(io.Discard)
 	fd := startFakeDiscord(t)
 	fd.rejectName = true
-	d := NewDiscord("997798118185771059", false)
+	d := NewDiscord(defaultClientID, false)
 	defer d.Close()
 	a := &Activity{Type: 3, Name: "Breaking Bad", Details: "Breaking Bad"}
 	if err := d.Set(a); err != nil {

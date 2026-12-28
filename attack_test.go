@@ -201,7 +201,7 @@ var _ = log.Ldate
 func TestAttackPipeImpostorStrict(t *testing.T) {
 	logger.SetOutput(io.Discard)
 	fd := startFakeDiscord(t)
-	d := NewDiscord("997798118185771059", true)
+	d := NewDiscord(defaultClientID, true)
 	if err := d.Set(&Activity{Type: 3, Details: "secret title"}); err == nil {
 		t.Fatal("VULNERÁVEL: modo estrito aceitou um pipe de dono desconhecido")
 	}

@@ -22,7 +22,7 @@ import (
 func TestDiscordRecoversAfterRestartWithSameActivity(t *testing.T) {
 	logger.SetOutput(io.Discard)
 	fd := startFakeDiscord(t)
-	d := NewDiscord("997798118185771059", false)
+	d := NewDiscord(defaultClientID, false)
 	defer d.Close()
 	a := &Activity{Type: 3, Details: "Breaking Bad"}
 	if err := d.Set(a); err != nil {
@@ -50,7 +50,7 @@ func TestDiscordSkipsUnrelatedFrames(t *testing.T) {
 	logger.SetOutput(io.Discard)
 	fd := startFakeDiscord(t)
 	fd.dispatchFirst = true
-	d := NewDiscord("997798118185771059", false)
+	d := NewDiscord(defaultClientID, false)
 	defer d.Close()
 	for i, det := range []string{"A1", "B2", "C3"} {
 		if err := d.Set(&Activity{Type: 3, Details: det}); err != nil {
@@ -70,7 +70,7 @@ func TestDiscordSkipsUnrelatedFrames(t *testing.T) {
 func TestDiscordRateLimit(t *testing.T) {
 	logger.SetOutput(io.Discard)
 	fd := startFakeDiscord(t)
-	d := NewDiscord("997798118185771059", false)
+	d := NewDiscord(defaultClientID, false)
 	defer d.Close()
 	for i := 0; i < rateMax; i++ {
 		if err := d.Set(&Activity{Type: 3, Details: string(rune('A' + i))}); err != nil {

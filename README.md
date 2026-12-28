@@ -64,7 +64,7 @@ Edite e use **Recarregar configurações** na bandeja. Não precisa reiniciar, c
 
 | Chave | Padrão | Descrição |
 |---|---|---|
-| `client_id` | `997798118185771059` | Application ID do Discord (o nome do app aparece como "Assistindo **Stremio**") |
+| `client_id` | `1587195248851943476` | Application ID do Discord (o nome do app aparece como "Assistindo **Stremio**"). O ID usado antes da 2.3.0, do projeto original, é trocado automaticamente |
 | `cdp_port` | `9339` | Porta do DevTools. Se mudar, rode `install.bat` de novo |
 | `run_mode` | `auto` | `auto` (espera leve, ativo só com o Stremio aberto), `launch` (atalho, zero processo em segundo plano) ou `always`. Ao mudar, rode `install.bat` de novo |
 | `paused_timer` | `position` | Pausado: `position` (o relógio mostra a posição do vídeo) ou `none` (o Discord conta o tempo desde a pausa) |

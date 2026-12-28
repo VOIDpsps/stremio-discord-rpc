@@ -69,7 +69,7 @@ func (fd *fakeDiscord) serve(t *testing.T, c net.Conn) {
 		}
 		switch op {
 		case opHandshake:
-			if !strings.Contains(string(body), `"client_id":"997798118185771059"`) {
+			if !strings.Contains(string(body), `"client_id":"`+defaultClientID+`"`) {
 				t.Errorf("bad handshake %s", body)
 			}
 			writeFrame(p, opFrame, []byte(`{"cmd":"DISPATCH","evt":"READY","data":{"user":{"username":"tester"}}}`))
@@ -165,6 +165,23 @@ func TestDeadImageMigration(t *testing.T) {
 	data, _ := os.ReadFile(p)
 	if strings.Contains(string(data), "imgur") {
 		t.Fatal("config not rewritten")
+	}
+}
+
+func TestLegacyClientIDMigration(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.json")
+	os.WriteFile(p, []byte(`{"client_id":"`+legacyClientID+`"}`), 0o644)
+	c, _ := loadConfig(p)
+	if c.ClientID != defaultClientID {
+		t.Fatalf("client_id %q", c.ClientID)
+	}
+	if data, _ := os.ReadFile(p); strings.Contains(string(data), legacyClientID) {
+		t.Fatal("config not rewritten")
+	}
+	// A custom application of the user's own is kept.
+	os.WriteFile(p, []byte(`{"client_id":"123456789012345678"}`), 0o644)
+	if c, _ := loadConfig(p); c.ClientID != "123456789012345678" {
+		t.Fatalf("custom client_id replaced: %q", c.ClientID)
 	}
 }
 

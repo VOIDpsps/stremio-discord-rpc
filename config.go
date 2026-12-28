@@ -130,6 +130,13 @@ const (
 	defaultPaused = "https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/72x72/23f8.png"
 )
 
+// Discord application of this project ("Stremio" on the Developer Portal).
+const defaultClientID = "1587195248851943476"
+
+// Application of the original StremioDiscordRichPresence, used as the
+// default up to 2.3.0: migrated so the presence does not depend on it.
+const legacyClientID = "997798118185771059"
+
 // Image URLs shipped by older versions that no longer load in Discord.
 var deadImages = map[string]string{
 	"https://raw.githubusercontent.com/Stremio/stremio-web/development/images/icon.png":            defaultLogo,
@@ -139,7 +146,7 @@ var deadImages = map[string]string{
 
 func defaultConfig() Config {
 	return Config{
-		ClientID:            "997798118185771059",
+		ClientID:            defaultClientID,
 		CDPPort:             9339,
 		PollInterval:        5,
 		RunMode:             "auto",
@@ -243,7 +250,7 @@ func (c *Config) normalize() (fixes []string) {
 		}
 		*v = def
 	}
-	if c.ClientID == "" {
+	if c.ClientID == "" || c.ClientID == legacyClientID {
 		c.ClientID = d.ClientID
 	}
 	if c.CDPPort < 1024 || c.CDPPort > 65535 {
