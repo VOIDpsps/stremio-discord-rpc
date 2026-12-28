@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -60,13 +61,30 @@ func TestRealtimeWithChrome(t *testing.T) {
 	defer page.Close()
 
 	port := freePort(t)
+	// Own temp dir instead of t.TempDir(): Chrome's helper processes can
+	// still be writing to it for a moment after the browser is killed.
+	userDir, err := os.MkdirTemp("", "srpc-chrome-")
+	if err != nil {
+		t.Fatal(err)
+	}
 	cmd := exec.Command(chrome, "--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run",
-		fmt.Sprintf("--remote-debugging-port=%d", port), "--user-data-dir="+t.TempDir(),
+		fmt.Sprintf("--remote-debugging-port=%d", port), "--user-data-dir="+userDir,
 		page.URL+"/stremio/")
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true} // kill helpers too
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { cmd.Process.Kill(); cmd.Wait() }()
+	defer func() {
+		syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		cmd.Wait()
+		for i := 0; i < 40; i++ {
+			if os.RemoveAll(userDir) == nil {
+				return
+			}
+			time.Sleep(250 * time.Millisecond)
+		}
+		t.Logf("não foi possível apagar %s (ignorado)", userDir)
+	}()
 
 	// Wait for DevTools.
 	probe := NewCDP(port, []string{strings.TrimPrefix(page.URL, "http://")})
