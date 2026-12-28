@@ -10,7 +10,7 @@ and clickable links, updated **in real time**.
 
 ![Discord card: watching, paused and in the menu](docs/discord-presence.png)
 
-<sub>Watching (progress bar), paused (the clock shows the playback position) and browsing the menu (time since Stremio opened). Shown here in Portuguese; the card follows your language.</sub>
+<sub>Watching (progress bar), paused (the clock shows the playback position) and browsing the menu (time in the menu: since Stremio opened, or since you left the player). Shown here in Portuguese; the card follows your language.</sub>
 
 A complete rewrite of *StremioDiscordRichPresence* 0.0.8 (Loukious, GPL-3.0).
 

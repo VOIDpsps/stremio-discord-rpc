@@ -10,7 +10,7 @@ e links clicáveis, com atualização **em tempo real**.
 
 ![Card no Discord: assistindo, pausado e no menu](docs/discord-presence.png)
 
-<sub>Assistindo (barra de tempo), pausado (o relógio mostra a posição do vídeo) e navegando no menu (tempo desde que o Stremio abriu).</sub>
+<sub>Assistindo (barra de tempo), pausado (o relógio mostra a posição do vídeo) e navegando no menu (tempo no menu: desde que o Stremio abriu ou desde que você saiu do player).</sub>
 
 Reescrita completa do *StremioDiscordRichPresence* 0.0.8 (Loukious, GPL-3.0).
 

@@ -210,3 +210,36 @@ func TestMenuTimerStartsWhenStremioOpens(t *testing.T) {
 		t.Fatal("future value accepted")
 	}
 }
+
+// After watching something, the menu timer starts when the player was left,
+// not when Stremio opened (it used to show "in the menu for 1:01:57" right
+// after a movie).
+func TestMenuTimerAfterWatching(t *testing.T) {
+	cfg := defaultConfig()
+	t0 := time.Now()
+	tr := NewTracker()
+	tr.stremioOpened(t0.UnixMilli(), t0)
+
+	// Browsing right after opening: counts from when Stremio opened.
+	if a := BuildMenu(&cfg, &PlayerState{Route: "board"}, tr, t0.Add(time.Minute)); a.Timestamps.Start != t0.UnixMilli() {
+		t.Fatalf("first browsing: %+v", a.Timestamps)
+	}
+	// Watch a two-hour movie, then go back to the catalog.
+	BuildPlayer(&cfg, playing("tt0903747", ""), tr, t0.Add(2*time.Minute))
+	back := t0.Add(2*time.Hour + 2*time.Minute)
+	BuildPlayer(&cfg, playing("tt0903747", ""), tr, back.Add(-time.Second))
+	if a := BuildMenu(&cfg, &PlayerState{Route: "board"}, tr, back); a.Timestamps.Start != back.UnixMilli() {
+		t.Fatalf("after the movie the timer starts at %v, want %v", time.UnixMilli(a.Timestamps.Start), back)
+	}
+	// Moving between catalog and a title page is still the same stretch.
+	if a := BuildMenu(&cfg, &PlayerState{Route: "detail", Name: "X", ID: "tt1", Type: "movie"}, tr, back.Add(time.Minute)); a.Timestamps.Start != back.UnixMilli() {
+		t.Fatalf("detail page restarted the timer: %+v", a.Timestamps)
+	}
+	// Closing Stremio forgets it: the next session counts from its opening.
+	tr.stremioClosed()
+	t1 := back.Add(time.Hour)
+	tr.stremioOpened(t1.UnixMilli(), t1)
+	if a := BuildMenu(&cfg, &PlayerState{Route: "board"}, tr, t1.Add(time.Second)); a.Timestamps.Start != t1.UnixMilli() {
+		t.Fatalf("new session: %+v", a.Timestamps)
+	}
+}

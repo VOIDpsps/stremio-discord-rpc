@@ -22,8 +22,9 @@ type Tracker struct {
 	lastMove     time.Time
 	startMS      int64
 	pausedSince  time.Time
-	menuSince    time.Time
-	sessionStart time.Time // when Stremio was opened (menu timer)
+	menuSince    time.Time // when the current stretch in the menu began
+	sessionStart time.Time // when Stremio was opened
+	watched      bool      // something was played since Stremio opened
 }
 
 func NewTracker() *Tracker { return &Tracker{} }
@@ -100,7 +101,7 @@ func (t *Tracker) reset() {
 // stremioClosed forgets everything tied to the Stremio session.
 func (t *Tracker) stremioClosed() {
 	t.reset()
-	t.sessionStart, t.menuSince = time.Time{}, time.Time{}
+	t.sessionStart, t.menuSince, t.watched = time.Time{}, time.Time{}, false
 	t.durKey, t.dur = "", 0
 }
 
@@ -140,6 +141,7 @@ func abs64(v int64) int64 {
 func BuildPlayer(cfg *Config, s *PlayerState, tr *Tracker, now time.Time) *Activity {
 	tx := textsFor(cfg)
 	tr.menuSince = time.Time{}
+	tr.watched = true
 	tr.duration(s)
 	paused := tr.isPaused(s, now)
 	if paused != tr.wasPaused {
@@ -299,11 +301,19 @@ func BuildMenu(cfg *Config, s *PlayerState, tr *Tracker, now time.Time) *Activit
 	return a
 }
 
+// menuTimestamps: time in the menu. Right after Stremio opens, browsing
+// began when Stremio opened; after watching something, it begins when the
+// player was left (not when Stremio opened, which would add the whole
+// movie to the menu time).
 func menuTimestamps(tr *Tracker) *Timestamps {
-	if tr.sessionStart.IsZero() {
+	start := tr.sessionStart
+	if tr.watched {
+		start = tr.menuSince
+	}
+	if start.IsZero() {
 		return nil
 	}
-	return &Timestamps{Start: tr.sessionStart.UnixMilli()}
+	return &Timestamps{Start: start.UnixMilli()}
 }
 
 func seriesState(cfg *Config, s *PlayerState, vars map[string]string) string {

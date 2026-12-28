@@ -5,6 +5,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Corrigido
+- **Relógio do menu depois de assistir algo:** ao voltar para o catálogo, o card mostrava o tempo desde que o Stremio abriu, incluindo o filme inteiro (ex.: "No menu · 1:01:57" logo depois de um filme). Agora ele conta a partir de quando você saiu do player. Logo depois de abrir o Stremio, continua contando desde a abertura.
+
 ## [2.5.0] - 2026-12-28
 
 ### Novo
