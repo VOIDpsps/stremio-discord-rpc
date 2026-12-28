@@ -5,6 +5,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Novo
+- **O modo atalho (`launch`) é o padrão e assume os atalhos do próprio Stremio.** O `install.bat` faz os atalhos do Stremio (Área de Trabalho, Menu Iniciar e barra de tarefas) abrirem o Stremio com o StremioRPC junto, mantendo ícone e nome. Não precisa de administrador e nada fica em segundo plano.
+  - Cada atalho original é copiado antes; o `uninstall.bat` os restaura (um atalho apagado por você continua apagado).
+  - Se uma atualização do Stremio recriar um atalho, ele é assumido de novo na próxima abertura.
+  - Só são assumidos atalhos sem argumentos e que apontam para o Stremio que o StremioRPC abre; sem nenhum, é criado o atalho "Stremio (Discord)" como antes.
+  - Quem já tem `run_mode` no `config.json` continua no modo escolhido.
+
 ## [2.4.0] - 2026-12-28
 
 ### Novo

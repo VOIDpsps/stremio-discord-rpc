@@ -32,14 +32,15 @@ Stremio 5 (WebView2) ──DevTools (127.0.0.1:9339)──▶ StremioRPC.exe ─
 
 Baixe o `.zip` da [última release](https://github.com/VOIDpsps/stremio-discord-rpc/releases/latest), extraia numa pasta fixa (ex.: `C:\StremioRPC`) e siga um dos modos abaixo. Confira o arquivo com o `SHA256SUMS.txt` da release ou com `gh attestation verify StremioRPC.exe --repo VOIDpsps/stremio-discord-rpc`.
 
-- **Primeira vez (modo `auto`):** rode `install.bat` (pede permissão de administrador uma vez), feche o Stremio por completo e abra de novo.
-- **Modo atalho (`launch`):** em `config.json` defina `"run_mode": "launch"` e rode `install.bat`. Ele só pede admin se precisar remover a porta de depuração deixada por uma instalação anterior no modo `auto`.
-  Use o atalho **Stremio (Discord)**, criado na Área de Trabalho e no Menu Iniciar. Dá para fixá-lo na barra de tarefas no lugar do Stremio.
-  Se abrir o Stremio pelo atalho original, o RPC não abre junto.
+- **Primeira vez:** feche o Stremio e rode `install.bat`. Pronto: abra o Stremio como sempre.
+  O instalador faz os **atalhos do próprio Stremio** (Área de Trabalho, Menu Iniciar e o fixado na barra de tarefas) abrirem o Stremio com o StremioRPC junto. O ícone e o nome continuam os mesmos, não precisa de administrador e nada fica rodando em segundo plano: o StremioRPC fecha junto com o Stremio.
+  Uma cópia de cada atalho original é guardada em `%LOCALAPPDATA%\StremioRPC\shortcuts`, e o `uninstall.bat` devolve os atalhos como eram. Se nenhum atalho do Stremio for encontrado, é criado o atalho **Stremio (Discord)**.
+  Se uma atualização do Stremio recriar um atalho original, o StremioRPC volta a assumi-lo na próxima vez que abrir. Se o card parar de aparecer, rode `install.bat` de novo.
+  Fica de fora o que não passa por atalho: links `stremio://` e o Stremio iniciando sozinho com o Windows. Para cobrir esses casos, use o modo `auto`.
+- **Modo `auto`:** em `config.json` defina `"run_mode": "auto"` e rode `install.bat` (pede permissão de administrador uma vez). O StremioRPC inicia com o Windows, fica em espera leve e ativa sempre que o Stremio abrir, por qualquer caminho.
 - **Atualizar uma versão anterior:** extraia o `.zip` novo numa pasta temporária, renomeie o `StremioRPC.exe` de lá para `StremioRPC.new.exe`, copie para a pasta atual e rode `update.bat`.
   Ele encerra a versão antiga, troca o arquivo e inicia a nova. O `config.json` é mantido, e as opções novas são adicionadas sozinhas.
-- **Sem admin:** use o modo atalho acima (`"run_mode": "launch"`). O RPC só fecha junto com o Stremio quando `run_mode` é `launch`; nos outros modos, ele fica em espera depois.
-- **Desinstalar:** `uninstall.bat`.
+- **Desinstalar:** `uninstall.bat` (também restaura os atalhos originais do Stremio).
 
 No Discord: *Configurações → Privacidade de atividade → Compartilhar sua atividade detectada* precisa estar ligado.
 
@@ -73,7 +74,7 @@ Edite e use **Recarregar configurações** na bandeja. Não precisa reiniciar, c
 | `language` | `auto` | Idioma do card e da interface: `auto` (o do Windows), `pt-BR`, `en`, `es`, `fr`, `de`, `it` ou `ja`. Também dá para trocar em **Idioma** na bandeja |
 | `client_id` | `1587195248851943476` | Application ID do Discord (o nome do app aparece como "Assistindo **Stremio**"). O ID usado antes da 2.3.0, do projeto original, é trocado automaticamente |
 | `cdp_port` | `9339` | Porta do DevTools. Se mudar, rode `install.bat` de novo |
-| `run_mode` | `auto` | `auto` (espera leve, ativo só com o Stremio aberto), `launch` (atalho, zero processo em segundo plano) ou `always`. Ao mudar, rode `install.bat` de novo |
+| `run_mode` | `launch` | `launch` (os atalhos do Stremio abrem o StremioRPC junto; nada em segundo plano), `auto` (inicia com o Windows e espera o Stremio abrir) ou `always`. Ao mudar, rode `uninstall.bat` e depois `install.bat` |
 | `paused_timer` | `position` | Pausado: `position` (o relógio mostra a posição do vídeo) ou `none` (o Discord conta o tempo desde a pausa) |
 | `realtime` | `true` | Eventos em tempo real (hook na página) |
 | `poll_interval` | `5` | Leitura de segurança, em segundos (1–60) |

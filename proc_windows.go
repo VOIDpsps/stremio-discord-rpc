@@ -3,6 +3,9 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -134,4 +137,85 @@ func runPowerShell(script string, env ...string) error {
 	cmd.Env = append(os.Environ(), env...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
 	return cmd.Run()
+}
+
+// shortcutScan lists .lnk files as JSON ({path,target,args}). With
+// SRPC_PATHS empty it scans the usual places: Desktop (user and public),
+// taskbar pins, and the Start menu (user and all users, with subfolders).
+const shortcutScan = `[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$w = New-Object -ComObject WScript.Shell
+$files = @()
+if ($env:SRPC_PATHS) {
+  $files = $env:SRPC_PATHS -split "` + "`n" + `" | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) }
+} else {
+  $flat = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'),
+            (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'))
+  $deep = @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('CommonPrograms'))
+  foreach ($d in $flat) { if ($d -and (Test-Path -LiteralPath $d)) { $files += Get-ChildItem -LiteralPath $d -Filter *.lnk -File -ErrorAction SilentlyContinue | ForEach-Object FullName } }
+  foreach ($d in $deep) { if ($d -and (Test-Path -LiteralPath $d)) { $files += Get-ChildItem -LiteralPath $d -Filter *.lnk -File -Recurse -ErrorAction SilentlyContinue | ForEach-Object FullName } }
+}
+$out = @()
+foreach ($f in $files) {
+  try { $s = $w.CreateShortcut($f); $out += [pscustomobject]@{ path = $f; target = $s.TargetPath; args = $s.Arguments } } catch {}
+}
+ConvertTo-Json -InputObject @($out) -Compress`
+
+// shortcutRetarget points each .lnk in SRPC_PATHS at StremioRPC --launch,
+// keeping its name and icon (the Stremio icon), and prints the saved ones.
+const shortcutRetarget = `[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$w = New-Object -ComObject WScript.Shell
+$ok = @()
+foreach ($f in ($env:SRPC_PATHS -split "` + "`n" + `")) {
+  if (-not $f) { continue }
+  try {
+    $s = $w.CreateShortcut($f)
+    $icon = $s.IconLocation
+    if (-not $icon -or $icon -like ',*') { $icon = $s.TargetPath + ',0' }
+    $s.TargetPath = $env:SRPC_EXE
+    $s.Arguments = '--launch'
+    $s.WorkingDirectory = $env:SRPC_DIR
+    $s.IconLocation = $icon
+    $s.Save()
+    $ok += $f
+  } catch {}
+}
+ConvertTo-Json -InputObject @($ok) -Compress`
+
+func listShortcuts(paths []string) ([]lnkInfo, error) {
+	out, err := runPowerShellOutput(shortcutScan, "SRPC_PATHS="+strings.Join(paths, "\n"))
+	if err != nil {
+		return nil, err
+	}
+	var l []lnkInfo
+	if err := json.Unmarshal(out, &l); err != nil {
+		return nil, fmt.Errorf("lista de atalhos: %w", err)
+	}
+	return l, nil
+}
+
+func retargetShortcuts(paths []string, self string) ([]string, error) {
+	if len(paths) == 0 {
+		return nil, nil
+	}
+	out, err := runPowerShellOutput(shortcutRetarget, "SRPC_PATHS="+strings.Join(paths, "\n"),
+		"SRPC_EXE="+self, "SRPC_DIR="+filepath.Dir(self))
+	if err != nil {
+		return nil, err
+	}
+	var ok []string
+	if err := json.Unmarshal(out, &ok); err != nil {
+		return nil, fmt.Errorf("atalhos alterados: %w", err)
+	}
+	return ok, nil
+}
+
+func runPowerShellOutput(script string, env ...string) ([]byte, error) {
+	var buf [260]uint16
+	n, _, _ := procGetSystemDirectoryW.Call(uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+	ps := filepath.Join(syscall.UTF16ToString(buf[:n]), `WindowsPowerShell\v1.0\powershell.exe`)
+	cmd := exec.Command(ps, "-NoProfile", "-NonInteractive", "-Command", script)
+	cmd.Env = append(os.Environ(), env...)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
+	out, err := cmd.Output()
+	return bytes.TrimPrefix(bytes.TrimSpace(out), []byte("\xef\xbb\xbf")), err
 }

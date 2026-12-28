@@ -227,7 +227,7 @@ func TestConfigSafety(t *testing.T) {
 	c := defaultConfig()
 	c.RunMode, c.TimeDisplay = "Launch", "bogus"
 	fixes := c.normalize()
-	if len(fixes) != 2 || c.RunMode != "auto" || c.TimeDisplay != "elapsed_total" {
+	if len(fixes) != 2 || c.RunMode != "launch" || c.TimeDisplay != "elapsed_total" {
 		t.Fatalf("fixes=%v cfg=%s/%s", fixes, c.RunMode, c.TimeDisplay)
 	}
 }

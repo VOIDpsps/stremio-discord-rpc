@@ -259,6 +259,7 @@ const (
 	mInstallFailed
 	mInstallCancelled
 	mInstalledLaunch
+	mInstalledReplaced
 	mInstalledElevated
 	mInstalledAuto
 	mHowAuto
@@ -333,6 +334,7 @@ var messages = map[string][numMsgs]string{
 		mInstallFailed:      "Falha na instalação: %v",
 		mInstallCancelled:   "Instalação cancelada: %v",
 		mInstalledLaunch:    "Instalado no modo atalho!\n\nAbra o Stremio pelo atalho \"Stremio (Discord)\" (Área de Trabalho / Menu Iniciar). O StremioRPC abre e fecha junto com ele e não fica nada rodando em segundo plano.\n\nDica: fixe esse atalho na barra de tarefas no lugar do Stremio.",
+		mInstalledReplaced:  "Instalado!\n\nOs atalhos do Stremio (%d) agora abrem o Stremio com o StremioRPC junto: é só abrir o Stremio como sempre. O StremioRPC fecha junto com ele e não fica nada rodando em segundo plano.\n\nPara voltar os atalhos ao original, rode uninstall.bat.",
 		mInstalledElevated:  "Instalado!\n\nFeche o Stremio por completo e abra de novo.\nDepois abra o StremioRPC.exe normalmente (sem administrador) — ele também iniciará sozinho no próximo login.",
 		mInstalledAuto:      "Instalado!\n\nFeche o Stremio completamente (inclusive na bandeja) e abra de novo.\n\n%s",
 		mHowAuto:            "O StremioRPC fica em espera, sem ícone e sem conexões, e só ativa enquanto o Stremio estiver aberto.",
@@ -404,6 +406,7 @@ var messages = map[string][numMsgs]string{
 		mInstallFailed:      "Installation failed: %v",
 		mInstallCancelled:   "Installation cancelled: %v",
 		mInstalledLaunch:    "Installed in shortcut mode!\n\nOpen Stremio with the \"Stremio (Discord)\" shortcut (Desktop / Start menu). StremioRPC opens and closes with it, and nothing keeps running in the background.\n\nTip: pin this shortcut to the taskbar in place of Stremio.",
+		mInstalledReplaced:  "Installed!\n\nStremio's shortcuts (%d) now open Stremio together with StremioRPC: just open Stremio as always. StremioRPC closes with it, and nothing keeps running in the background.\n\nTo restore the original shortcuts, run uninstall.bat.",
 		mInstalledElevated:  "Installed!\n\nClose Stremio completely and open it again.\nThen open StremioRPC.exe normally (not as administrator). It will also start by itself at your next sign-in.",
 		mInstalledAuto:      "Installed!\n\nClose Stremio completely (including the tray) and open it again.\n\n%s",
 		mHowAuto:            "StremioRPC waits in the background, with no icon and no connections, and only turns on while Stremio is open.",
@@ -475,6 +478,7 @@ var messages = map[string][numMsgs]string{
 		mInstallFailed:      "Error en la instalación: %v",
 		mInstallCancelled:   "Instalación cancelada: %v",
 		mInstalledLaunch:    "¡Instalado en modo acceso directo!\n\nAbre Stremio con el acceso directo \"Stremio (Discord)\" (Escritorio / menú Inicio). StremioRPC se abre y se cierra con él, y nada queda ejecutándose en segundo plano.\n\nConsejo: ancla este acceso directo a la barra de tareas en lugar de Stremio.",
+		mInstalledReplaced:  "¡Instalado!\n\nLos accesos directos de Stremio (%d) ahora abren Stremio junto con StremioRPC: solo abre Stremio como siempre. StremioRPC se cierra con él y nada queda ejecutándose en segundo plano.\n\nPara restaurar los accesos directos originales, ejecuta uninstall.bat.",
 		mInstalledElevated:  "¡Instalado!\n\nCierra Stremio por completo y vuelve a abrirlo.\nLuego abre StremioRPC.exe normalmente (sin administrador). También se iniciará solo en el próximo inicio de sesión.",
 		mInstalledAuto:      "¡Instalado!\n\nCierra Stremio por completo (también en la bandeja) y vuelve a abrirlo.\n\n%s",
 		mHowAuto:            "StremioRPC queda en espera, sin icono ni conexiones, y solo se activa mientras Stremio está abierto.",
@@ -546,6 +550,7 @@ var messages = map[string][numMsgs]string{
 		mInstallFailed:      "Échec de l'installation : %v",
 		mInstallCancelled:   "Installation annulée : %v",
 		mInstalledLaunch:    "Installé en mode raccourci !\n\nOuvrez Stremio avec le raccourci « Stremio (Discord) » (Bureau / menu Démarrer). StremioRPC s'ouvre et se ferme avec lui, et rien ne reste en arrière-plan.\n\nAstuce : épinglez ce raccourci à la barre des tâches à la place de Stremio.",
+		mInstalledReplaced:  "Installé !\n\nLes raccourcis de Stremio (%d) ouvrent désormais Stremio avec StremioRPC : ouvrez simplement Stremio comme d'habitude. StremioRPC se ferme avec lui, et rien ne reste en arrière-plan.\n\nPour restaurer les raccourcis d'origine, lancez uninstall.bat.",
 		mInstalledElevated:  "Installé !\n\nFermez complètement Stremio et rouvrez-le.\nOuvrez ensuite StremioRPC.exe normalement (sans administrateur). Il démarrera aussi tout seul à la prochaine connexion.",
 		mInstalledAuto:      "Installé !\n\nFermez complètement Stremio (y compris dans la zone de notification) et rouvrez-le.\n\n%s",
 		mHowAuto:            "StremioRPC reste en attente, sans icône ni connexion, et ne s'active que lorsque Stremio est ouvert.",
@@ -617,6 +622,7 @@ var messages = map[string][numMsgs]string{
 		mInstallFailed:      "Installation fehlgeschlagen: %v",
 		mInstallCancelled:   "Installation abgebrochen: %v",
 		mInstalledLaunch:    "Im Verknüpfungsmodus installiert!\n\nÖffne Stremio über die Verknüpfung „Stremio (Discord)“ (Desktop / Startmenü). StremioRPC öffnet und schließt sich mit Stremio, und im Hintergrund läuft nichts weiter.\n\nTipp: Hefte diese Verknüpfung anstelle von Stremio an die Taskleiste.",
+		mInstalledReplaced:  "Installiert!\n\nDie Stremio-Verknüpfungen (%d) öffnen Stremio jetzt zusammen mit StremioRPC: Öffne Stremio einfach wie immer. StremioRPC schließt sich mit Stremio, und im Hintergrund läuft nichts weiter.\n\nUm die ursprünglichen Verknüpfungen wiederherzustellen, führe uninstall.bat aus.",
 		mInstalledElevated:  "Installiert!\n\nSchließe Stremio vollständig und öffne es erneut.\nÖffne danach StremioRPC.exe normal (ohne Administrator). Es startet außerdem bei der nächsten Anmeldung von selbst.",
 		mInstalledAuto:      "Installiert!\n\nSchließe Stremio vollständig (auch im Infobereich) und öffne es erneut.\n\n%s",
 		mHowAuto:            "StremioRPC wartet im Hintergrund, ohne Symbol und ohne Verbindungen, und ist nur aktiv, solange Stremio geöffnet ist.",
@@ -688,6 +694,7 @@ var messages = map[string][numMsgs]string{
 		mInstallFailed:      "Installazione non riuscita: %v",
 		mInstallCancelled:   "Installazione annullata: %v",
 		mInstalledLaunch:    "Installato in modalità collegamento!\n\nApri Stremio con il collegamento \"Stremio (Discord)\" (Desktop / menu Start). StremioRPC si apre e si chiude insieme a Stremio e niente resta in esecuzione in background.\n\nSuggerimento: aggiungi questo collegamento alla barra delle applicazioni al posto di Stremio.",
+		mInstalledReplaced:  "Installato!\n\nI collegamenti di Stremio (%d) ora aprono Stremio insieme a StremioRPC: apri Stremio come sempre. StremioRPC si chiude insieme a Stremio e niente resta in esecuzione in background.\n\nPer ripristinare i collegamenti originali, esegui uninstall.bat.",
 		mInstalledElevated:  "Installato!\n\nChiudi completamente Stremio e riaprilo.\nPoi apri StremioRPC.exe normalmente (senza amministratore). Si avvierà anche da solo al prossimo accesso.",
 		mInstalledAuto:      "Installato!\n\nChiudi completamente Stremio (anche dall'area di notifica) e riaprilo.\n\n%s",
 		mHowAuto:            "StremioRPC resta in attesa, senza icona e senza connessioni, e si attiva solo mentre Stremio è aperto.",
@@ -759,6 +766,7 @@ var messages = map[string][numMsgs]string{
 		mInstallFailed:      "インストールに失敗しました: %v",
 		mInstallCancelled:   "インストールがキャンセルされました: %v",
 		mInstalledLaunch:    "ショートカットモードでインストールしました！\n\nショートカット「Stremio (Discord)」(デスクトップ / スタートメニュー) から Stremio を開いてください。StremioRPC は Stremio と一緒に起動・終了し、バックグラウンドには何も残りません。\n\nヒント: このショートカットを Stremio の代わりにタスクバーにピン留めしてください。",
+		mInstalledReplaced:  "インストールしました！\n\nStremio のショートカット (%d 個) から Stremio と StremioRPC が一緒に起動するようになりました。いつもどおり Stremio を開くだけです。StremioRPC は Stremio と一緒に終了し、バックグラウンドには何も残りません。\n\n元のショートカットに戻すには uninstall.bat を実行してください。",
 		mInstalledElevated:  "インストールしました！\n\nStremio を完全に終了してから、もう一度開いてください。\nその後、StremioRPC.exe を通常どおり (管理者ではなく) 開いてください。次回のサインインからは自動で起動します。",
 		mInstalledAuto:      "インストールしました！\n\nStremio を完全に終了して (タスクトレイも含む)、もう一度開いてください。\n\n%s",
 		mHowAuto:            "StremioRPC はアイコンも接続もない状態で待機し、Stremio が開いている間だけ動作します。",

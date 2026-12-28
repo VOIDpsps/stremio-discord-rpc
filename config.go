@@ -30,10 +30,11 @@ type Config struct {
 	// instantly and this only catches what the page hook could not see.
 	PollInterval int `json:"poll_interval"`
 
+	// "launch" (default): no background process at all. install.bat makes
+	// Stremio's own shortcuts open Stremio and StremioRPC together (or
+	// creates "Stremio (Discord)" if it finds none); it exits with Stremio.
 	// "auto": waits in the background (no icon, no connections) and only
-	// activates while Stremio is open. "launch": no background process at
-	// all — use the "Stremio (Discord)" shortcut, which opens Stremio and
-	// StremioRPC together; it exits with Stremio. "always": old behaviour.
+	// activates while Stremio is open. "always": old behaviour.
 	RunMode  string `json:"run_mode"`
 	Realtime bool   `json:"realtime"`
 	TrayIcon bool   `json:"tray_icon"`
@@ -155,7 +156,7 @@ func defaultConfig() Config {
 		Language:            "auto",
 		CDPPort:             9339,
 		PollInterval:        5,
-		RunMode:             "auto",
+		RunMode:             "launch",
 		Realtime:            true,
 		TrayIcon:            true,
 		ShowInMenu:          true,
@@ -256,7 +257,7 @@ func (c *Config) normalize() (fixes []string) {
 		c.ClearMenuAfterMin = 0
 	}
 	oneOf(&c.LinkTarget, "web", "web", "app")
-	oneOf(&c.RunMode, "auto", "auto", "launch", "always")
+	oneOf(&c.RunMode, "launch", "auto", "launch", "always")
 	oneOf(&c.StatusDisplay, d.StatusDisplay, "name", "details", "state")
 	oneOf(&c.TimeDisplay, d.TimeDisplay, "elapsed_total", "elapsed", "remaining", "none")
 	oneOf(&c.LargeImage, d.LargeImage, "poster", "episode")

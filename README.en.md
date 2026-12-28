@@ -32,14 +32,15 @@ Stremio 5 (WebView2) ──DevTools (127.0.0.1:9339)──▶ StremioRPC.exe ─
 
 Download the `.zip` from the [latest release](https://github.com/VOIDpsps/stremio-discord-rpc/releases/latest), extract it to a permanent folder (e.g. `C:\StremioRPC`) and pick one of the modes below. Check the file against the release's `SHA256SUMS.txt` or with `gh attestation verify StremioRPC.exe --repo VOIDpsps/stremio-discord-rpc`.
 
-- **First time (`auto` mode):** run `install.bat` (asks for administrator rights once), close Stremio completely and open it again.
-- **Shortcut mode (`launch`):** set `"run_mode": "launch"` in `config.json` and run `install.bat`. It only asks for admin rights if it has to remove the debugging port left by an earlier install in `auto` mode.
-  Use the **Stremio (Discord)** shortcut created on the Desktop and in the Start menu. You can pin it to the taskbar in place of Stremio.
-  If you open Stremio with its original shortcut, the RPC does not start with it.
+- **First time:** close Stremio and run `install.bat`. That's it: open Stremio as always.
+  The installer makes **Stremio's own shortcuts** (Desktop, Start menu and the taskbar pin) open Stremio together with StremioRPC. Icon and name stay the same, no admin rights are needed and nothing keeps running in the background: StremioRPC closes with Stremio.
+  A copy of each original shortcut is kept in `%LOCALAPPDATA%\StremioRPC\shortcuts`, and `uninstall.bat` puts the shortcuts back as they were. If no Stremio shortcut is found, a **Stremio (Discord)** shortcut is created instead.
+  If a Stremio update recreates an original shortcut, StremioRPC takes it over again the next time it opens. If the card stops showing, run `install.bat` again.
+  What does not go through a shortcut is not covered: `stremio://` links and Stremio starting by itself with Windows. For those, use `auto` mode.
+- **`auto` mode:** set `"run_mode": "auto"` in `config.json` and run `install.bat` (asks for administrator rights once). StremioRPC starts with Windows, waits lightly and turns on whenever Stremio opens, by any route.
 - **Updating from an earlier version:** extract the new `.zip` to a temporary folder, rename its `StremioRPC.exe` to `StremioRPC.new.exe`, copy it to your current folder and run `update.bat`.
   It stops the old version, swaps the file and starts the new one. `config.json` is kept, and new options are added automatically.
-- **Without admin rights:** use shortcut mode above (`"run_mode": "launch"`). The RPC only exits together with Stremio when `run_mode` is `launch`; in the other modes it goes back to waiting.
-- **Uninstall:** `uninstall.bat`.
+- **Uninstall:** `uninstall.bat` (also restores Stremio's original shortcuts).
 
 On Discord, *Settings → Activity Privacy → Share your detected activities with others* must be on.
 
@@ -73,7 +74,7 @@ Edit it and use **Reload settings** in the tray. No restart is needed, with thre
 | `language` | `auto` | Language of the card and the interface: `auto` (the Windows language), `pt-BR`, `en`, `es`, `fr`, `de`, `it` or `ja`. Can also be changed under **Language** in the tray |
 | `client_id` | `1587195248851943476` | Discord Application ID (the app name shows as "Watching **Stremio**"). The ID used before 2.3.0, from the original project, is replaced automatically |
 | `cdp_port` | `9339` | DevTools port. If you change it, run `install.bat` again |
-| `run_mode` | `auto` | `auto` (light wait, active only while Stremio is open), `launch` (shortcut, no background process) or `always`. After changing it, run `install.bat` again |
+| `run_mode` | `launch` | `launch` (Stremio's shortcuts open StremioRPC too; nothing in the background), `auto` (starts with Windows and waits for Stremio) or `always`. After changing it, run `uninstall.bat` and then `install.bat` |
 | `paused_timer` | `position` | While paused: `position` (the clock shows the playback position) or `none` (Discord counts the time since the pause) |
 | `realtime` | `true` | Real-time events (hook in the page) |
 | `poll_interval` | `5` | Safety read, in seconds (1–60) |

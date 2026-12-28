@@ -104,6 +104,14 @@ func main() {
 		if err := launchStremio(cfg.CDPPort); err != nil {
 			fail("%s", T(mLaunchFailed, err))
 		}
+		// Stremio is already starting. If this user chose replaced
+		// shortcuts, re-take any that a Stremio update recreated.
+		if shortcutsReplaced() {
+			self, _ := os.Executable()
+			if _, err := replaceStremioShortcuts(self); err != nil {
+				logf("atalhos do Stremio: %v", err)
+			}
+		}
 		return
 	}
 
@@ -154,10 +162,24 @@ func installFlow(cfg Config, elevated, step bool) {
 		fail("%s", T(mInstallFailed, err))
 	}
 	if cfg.RunMode == "launch" {
-		if !elevated {
-			if err := createShortcuts(); err != nil {
-				fail("%s", T(mShortcutFailed, err))
-			}
+		if elevated { // never touch the user's shortcuts from an elevated process
+			notify(T(mInstalledLaunch))
+			return
+		}
+		self, _ := os.Executable()
+		n, err := replaceStremioShortcuts(self)
+		if err != nil {
+			logf("atalhos do Stremio: %v", err)
+		}
+		if n > 0 {
+			removeShortcuts() // the separate "Stremio (Discord)" is no longer needed
+			notify(T(mInstalledReplaced, n))
+			return
+		}
+		// No Stremio shortcut found (or none could be changed): fall back
+		// to the separate "Stremio (Discord)" shortcut.
+		if err := createShortcuts(); err != nil {
+			fail("%s", T(mShortcutFailed, err))
 		}
 		notify(T(mInstalledLaunch))
 		return
@@ -182,6 +204,12 @@ func uninstallFlow(elevated, step bool) {
 	signalStop()
 	if !step && !elevated {
 		removeShortcuts()
+		self, _ := os.Executable()
+		if n, err := restoreStremioShortcuts(self); err != nil {
+			logf("atalhos do Stremio: restaurados %d, erro: %v", n, err)
+		} else if n > 0 {
+			logf("atalhos do Stremio restaurados: %d", n)
+		}
 	}
 	err := doUninstall()
 	if step {
