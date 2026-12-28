@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -15,6 +16,7 @@ type fakeShell struct {
 	t      *testing.T
 	info   map[string]lnkInfo
 	denied map[string]bool // shortcuts that cannot be saved (no permission)
+	calls  int             // shortcuts the fake was asked to change
 }
 
 const (
@@ -48,14 +50,19 @@ func newFakeShell(t *testing.T) (*fakeShell, string) {
 		}
 		return out, nil
 	}
-	retargetShortcutsFn = func(paths []string, self string) ([]string, error) {
+	retargetShortcutsFn = func(paths []string, target, args string) ([]string, error) {
 		var ok []string
 		for _, p := range paths {
+			fs.calls++
 			if fs.denied[p] {
 				continue
 			}
-			fs.info[p] = lnkInfo{Path: p, Target: self, Args: "--launch"}
-			os.WriteFile(p, []byte("ours"), 0o644)
+			fs.info[p] = lnkInfo{Path: p, Target: target, Args: args}
+			content := "ours"
+			if args == "" {
+				content = "reverted"
+			}
+			os.WriteFile(p, []byte(content), 0o644)
 			ok = append(ok, p)
 		}
 		return ok, nil
@@ -95,7 +102,7 @@ func TestReplaceAndRestoreStremioShortcuts(t *testing.T) {
 	fs.add(public, fakeStremio, "", "orig-public")
 	fs.denied[public] = true
 
-	n, err := replaceStremioShortcuts(fakeSelf)
+	n, err := replaceStremioShortcuts(fakeSelf, false)
 	if err != nil || n != 3 {
 		t.Fatalf("replaced %d, err %v", n, err)
 	}
@@ -115,14 +122,14 @@ func TestReplaceAndRestoreStremioShortcuts(t *testing.T) {
 
 	// Running again (e.g. every --launch) changes nothing and keeps the
 	// original backups.
-	if n, err := replaceStremioShortcuts(fakeSelf); err != nil || n != 3 {
+	if n, err := replaceStremioShortcuts(fakeSelf, false); err != nil || n != 3 {
 		t.Fatalf("second run: %d %v", n, err)
 	}
 
 	// A Stremio update recreates the Start menu shortcut: it is taken again
 	// and its newest original is what gets restored.
 	fs.add(start, fakeStremio, "", "orig-start-v2")
-	if n, _ := replaceStremioShortcuts(fakeSelf); n != 3 || readStr(t, start) != "ours" {
+	if n, _ := replaceStremioShortcuts(fakeSelf, false); n != 3 || readStr(t, start) != "ours" {
 		t.Fatalf("recreated shortcut not re-taken: %d", n)
 	}
 	if len(loadManifest()) != 3 {
@@ -149,16 +156,77 @@ func TestReplaceAndRestoreStremioShortcuts(t *testing.T) {
 	}
 }
 
+// The user moved the StremioRPC folder after installing: uninstall from the
+// new place must still restore the originals.
+func TestRestoreAfterMovingStremioRPC(t *testing.T) {
+	fs, dir := newFakeShell(t)
+	desk := filepath.Join(dir, "Stremio.lnk")
+	fs.add(desk, fakeStremio, "", "orig-desk")
+	if n, err := replaceStremioShortcuts(fakeSelf, false); n != 1 || err != nil {
+		t.Fatalf("replace: %d %v", n, err)
+	}
+	moved := `E:\Tools\StremioRPC\StremioRPC.exe`
+	// Re-install from the new place: the old-path shortcut still counts.
+	if n, _ := replaceStremioShortcuts(moved, false); n != 1 {
+		t.Fatalf("old-path shortcut not recognised: %d", n)
+	}
+	if n, err := restoreStremioShortcuts(moved); n != 1 || err != nil || readStr(t, desk) != "orig-desk" {
+		t.Fatalf("restore after move: %d %v %q", n, err, readStr(t, desk))
+	}
+}
+
+// A shortcut pinned after install (a new .lnk to StremioRPC --launch, with
+// no copy) is pointed back at Stremio by uninstall.
+func TestRestorePinnedAfterInstall(t *testing.T) {
+	fs, dir := newFakeShell(t)
+	desk := filepath.Join(dir, "Stremio.lnk")
+	pin := filepath.Join(dir, "pinned later.lnk")
+	fs.add(desk, fakeStremio, "", "orig-desk")
+	replaceStremioShortcuts(fakeSelf, false)
+	fs.add(pin, fakeSelf, "--launch", "pinned")
+	n, err := restoreStremioShortcuts(fakeSelf)
+	if n != 2 || err != nil {
+		t.Fatalf("restored %d %v", n, err)
+	}
+	if readStr(t, pin) != "reverted" || fs.info[pin].Target != fakeStremio || fs.info[pin].Args != "" {
+		t.Fatalf("pin not pointed back at Stremio: %+v", fs.info[pin])
+	}
+}
+
+// A shortcut that cannot be changed is retried by install.bat but not on
+// every --launch.
+func TestUnchangeableShortcutNotRetriedOnLaunch(t *testing.T) {
+	fs, dir := newFakeShell(t)
+	desk := filepath.Join(dir, "Stremio.lnk")
+	public := filepath.Join(dir, "Public Stremio.lnk")
+	fs.add(desk, fakeStremio, "", "orig-desk")
+	fs.add(public, fakeStremio, "", "orig-public")
+	fs.denied[public] = true
+	replaceStremioShortcuts(fakeSelf, false)
+	before := fs.calls
+	if n, _ := replaceStremioShortcuts(fakeSelf, true); n != 1 || fs.calls != before {
+		t.Fatalf("quiet run retried: n=%d calls %d -> %d", n, before, fs.calls)
+	}
+	if replaceStremioShortcuts(fakeSelf, false); fs.calls != before+1 {
+		t.Fatalf("install must retry: calls %d -> %d", before, fs.calls)
+	}
+	// Once permission exists, the next install takes it and clears the skip.
+	delete(fs.denied, public)
+	if n, _ := replaceStremioShortcuts(fakeSelf, false); n != 2 || loadSkipped()[strings.ToLower(public)] {
+		t.Fatalf("retry after permission: %d", n)
+	}
+}
+
 func TestReplaceWithoutStremio(t *testing.T) {
 	fs, dir := newFakeShell(t)
 	fs.add(filepath.Join(dir, "Stremio.lnk"), `E:\Apps\Stremio\stremio-shell-ng.exe`, "", "x")
 	// A shortcut to another Stremio copy is not taken: --launch would start
 	// the copy it finds instead.
-	if n, err := replaceStremioShortcuts(fakeSelf); n != 0 || err != nil {
+	if n, err := replaceStremioShortcuts(fakeSelf, false); n != 0 || err != nil {
 		t.Fatalf("got %d %v", n, err)
 	}
 	stremioExeFn = func() (string, error) { return "", errUnsupported }
-	if n, err := replaceStremioShortcuts(fakeSelf); n != 0 || err == nil {
+	if n, err := replaceStremioShortcuts(fakeSelf, false); n != 0 || err == nil {
 		t.Fatalf("missing Stremio must report an error: %d %v", n, err)
 	}
 	// Restoring with nothing replaced is a no-op.

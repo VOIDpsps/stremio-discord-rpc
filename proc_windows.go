@@ -160,8 +160,9 @@ foreach ($f in $files) {
 }
 ConvertTo-Json -InputObject @($out) -Compress`
 
-// shortcutRetarget points each .lnk in SRPC_PATHS at StremioRPC --launch,
-// keeping its name and icon (the Stremio icon), and prints the saved ones.
+// shortcutRetarget points each .lnk in SRPC_PATHS at SRPC_EXE with
+// SRPC_ARGS, keeping its name and icon (the Stremio icon), and prints the
+// saved ones.
 const shortcutRetarget = `[Console]::OutputEncoding = [Text.Encoding]::UTF8
 $w = New-Object -ComObject WScript.Shell
 $ok = @()
@@ -172,7 +173,7 @@ foreach ($f in ($env:SRPC_PATHS -split "` + "`n" + `")) {
     $icon = $s.IconLocation
     if (-not $icon -or $icon -like ',*') { $icon = $s.TargetPath + ',0' }
     $s.TargetPath = $env:SRPC_EXE
-    $s.Arguments = '--launch'
+    $s.Arguments = [string]$env:SRPC_ARGS
     $s.WorkingDirectory = $env:SRPC_DIR
     $s.IconLocation = $icon
     $s.Save()
@@ -193,12 +194,12 @@ func listShortcuts(paths []string) ([]lnkInfo, error) {
 	return l, nil
 }
 
-func retargetShortcuts(paths []string, self string) ([]string, error) {
+func retargetShortcuts(paths []string, target, args string) ([]string, error) {
 	if len(paths) == 0 {
 		return nil, nil
 	}
 	out, err := runPowerShellOutput(shortcutRetarget, "SRPC_PATHS="+strings.Join(paths, "\n"),
-		"SRPC_EXE="+self, "SRPC_DIR="+filepath.Dir(self))
+		"SRPC_EXE="+target, "SRPC_ARGS="+args, "SRPC_DIR="+filepath.Dir(target))
 	if err != nil {
 		return nil, err
 	}

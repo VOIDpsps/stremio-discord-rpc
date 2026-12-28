@@ -17,7 +17,7 @@ import (
 const appName = "StremioRPC"
 
 var (
-	version = "2.4.0"
+	version = "2.5.0"
 	debugOn atomic.Bool // read by several goroutines (CDP, diagnostics)
 	logPath string      // the log file actually in use (tray "Abrir log")
 	logger  = log.New(os.Stderr, "", log.LstdFlags)
@@ -108,7 +108,7 @@ func main() {
 		// shortcuts, re-take any that a Stremio update recreated.
 		if shortcutsReplaced() {
 			self, _ := os.Executable()
-			if _, err := replaceStremioShortcuts(self); err != nil {
+			if _, err := replaceStremioShortcuts(self, true); err != nil {
 				logf("atalhos do Stremio: %v", err)
 			}
 		}
@@ -163,11 +163,11 @@ func installFlow(cfg Config, elevated, step bool) {
 	}
 	if cfg.RunMode == "launch" {
 		if elevated { // never touch the user's shortcuts from an elevated process
-			notify(T(mInstalledLaunch))
+			notify(T(mInstallNoAdmin))
 			return
 		}
 		self, _ := os.Executable()
-		n, err := replaceStremioShortcuts(self)
+		n, err := replaceStremioShortcuts(self, false)
 		if err != nil {
 			logf("atalhos do Stremio: %v", err)
 		}
@@ -202,6 +202,10 @@ func installFlow(cfg Config, elevated, step bool) {
 
 func uninstallFlow(elevated, step bool) {
 	signalStop()
+	shortcutsLeft := false
+	if !step && elevated && shortcutsReplaced() {
+		shortcutsLeft = true // restored only by a non-elevated uninstall
+	}
 	if !step && !elevated {
 		removeShortcuts()
 		self, _ := os.Executable()
@@ -231,6 +235,10 @@ func uninstallFlow(elevated, step bool) {
 	}
 	if err != nil {
 		fail("%s", T(mUninstallFailed, err))
+	}
+	if shortcutsLeft {
+		notify(T(mUninstallNoAdmin))
+		return
 	}
 	notify(T(mUninstalled))
 }
