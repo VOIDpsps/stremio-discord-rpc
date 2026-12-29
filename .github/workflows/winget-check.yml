@@ -22,8 +22,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: winget version
-        run: winget --version
+      # The preinstalled winget may not know the current manifest schema.
+      - name: Update winget
+        run: |
+          winget --version
+          Install-PackageProvider -Name NuGet -Force | Out-Null
+          Install-Module Microsoft.WinGet.Client -Force -Repository PSGallery
+          Repair-WinGetPackageManager -Latest -Force
+          winget --version
       - name: Validate, install, run and uninstall
         run: |
           $dir = (Get-ChildItem packaging/winget -Directory | Select-Object -First 1).FullName
