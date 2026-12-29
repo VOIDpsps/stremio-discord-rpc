@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.6.3] - 2026-12-29
+
+### Changed
+- **Skip button:** moved to version 4 of TheIntroDB. The one used until now stops on January 18, 2027, so this update is needed to keep skipping in series.
+- **Card:** in the menu and in privacy mode it shows the icon of StremioRPC instead of Stremio's logo. An image set in `config.json` is kept.
+
 ## [2.6.2] - 2026-12-28
 
 ### Changed
@@ -141,7 +147,8 @@ Security audit with automated attack tests (see the Security section of the READ
 
 Complete Go rewrite of StremioDiscordRichPresence 0.0.8 (C++/DLL), now for Stremio 5.
 
-[Unreleased]: https://github.com/VOIDpsps/stremio-discord-rpc/compare/v2.6.2...HEAD
+[Unreleased]: https://github.com/VOIDpsps/stremio-discord-rpc/compare/v2.6.3...HEAD
+[2.6.3]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.6.3
 [2.6.2]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.6.2
 [2.6.1]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.6.1
 [2.6.0]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.6.0

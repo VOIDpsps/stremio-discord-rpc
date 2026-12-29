@@ -50,7 +50,7 @@ type SkipClient struct {
 func NewSkipClient(notify chan<- struct{}) *SkipClient {
 	return &SkipClient{
 		http:     &http.Client{Timeout: 8 * time.Second},
-		introDB:  "https://api.theintrodb.org/v2",
+		introDB:  "https://api.theintrodb.org/v4",
 		aniSkip:  "https://api.aniskip.com/v2",
 		kitsuAPI: "https://kitsu.io/api/edge",
 		notify:   notify,

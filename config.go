@@ -166,7 +166,8 @@ func (im *Images) badge(custom, def string) string {
 }
 
 const (
-	defaultLogo = "https://raw.githubusercontent.com/Stremio/stremio-web/development/assets/images/icon_512x512.png"
+	// Ours: Stremio's logo is not to be used without asking.
+	defaultLogo = "https://raw.githubusercontent.com/VOIDpsps/stremio-discord-rpc/main/assets/icon.png"
 
 	// Badges drawn for this project (assets/card).
 	cardIcons      = "https://raw.githubusercontent.com/VOIDpsps/stremio-discord-rpc/main/assets/card/"
@@ -186,8 +187,9 @@ const legacyClientID = "997798118185771059"
 
 // Image URLs shipped by older versions: dead, or replaced by the badges.
 var deadImages = map[string]string{
-	"https://raw.githubusercontent.com/Stremio/stremio-web/development/images/icon.png":            defaultLogo,
-	"https://raw.githubusercontent.com/Stremio/stremio-web/refs/heads/development/images/icon.png": defaultLogo,
+	"https://raw.githubusercontent.com/Stremio/stremio-web/development/assets/images/icon_512x512.png": defaultLogo,
+	"https://raw.githubusercontent.com/Stremio/stremio-web/development/images/icon.png":                defaultLogo,
+	"https://raw.githubusercontent.com/Stremio/stremio-web/refs/heads/development/images/icon.png":     defaultLogo,
 	"https://i.imgur.com/eCUJpm9.png":                                          defaultPaused,
 	"https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/72x72/23f8.png": defaultPaused,
 }

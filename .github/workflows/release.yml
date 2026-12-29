@@ -124,7 +124,7 @@ jobs:
           if [ -n "$SIGNED" ]; then
             printf '\nFree code signing provided by SignPath.io, certificate by SignPath Foundation.\n' >> notes.md
           else
-            printf '\nThis release is not code-signed yet (application to the SignPath Foundation pending, see [CODE_SIGNING.md](https://github.com/%s/blob/main/CODE_SIGNING.md)).\n' "$GITHUB_REPOSITORY" >> notes.md
+            printf '\nThis release is not code-signed (see [CODE_SIGNING.md](https://github.com/%s/blob/main/CODE_SIGNING.md)).\n' "$GITHUB_REPOSITORY" >> notes.md
           fi
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "StremioRPC $TAG" --notes-file notes.md
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \

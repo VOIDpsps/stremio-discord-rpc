@@ -203,7 +203,7 @@ The `install.bat`, `uninstall.bat` and `update.bat` scripts live in `scripts/` a
 
 ## Code signing and privacy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org) (application pending: current releases are not signed yet). See the [code signing policy](CODE_SIGNING.md) and the [privacy policy](PRIVACY.md).
+Releases are not signed. See the [code signing policy](CODE_SIGNING.md) and the [privacy policy](PRIVACY.md).
 
 ## Contributing and reporting bugs
 

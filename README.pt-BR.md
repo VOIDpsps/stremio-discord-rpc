@@ -203,7 +203,7 @@ Os scripts `install.bat`, `uninstall.bat` e `update.bat` ficam em `scripts/` e v
 
 ## Assinatura de código e privacidade
 
-Assinatura de código gratuita fornecida pela [SignPath.io](https://about.signpath.io), com certificado da [SignPath Foundation](https://signpath.org) (inscrição em andamento: as versões atuais ainda não são assinadas). Veja a [política de assinatura](CODE_SIGNING.md) e a [política de privacidade](PRIVACY.md), em inglês.
+As versões não são assinadas. Veja a [política de assinatura](CODE_SIGNING.md) e a [política de privacidade](PRIVACY.md), em inglês.
 
 ## Contribuir e reportar falhas
 

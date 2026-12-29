@@ -1,10 +1,10 @@
 # Code signing policy
 
-Windows release binaries of StremioRPC are meant to be signed with free code signing provided by [SignPath.io](https://about.signpath.io), with a certificate from the [SignPath Foundation](https://signpath.org) (application pending). Until then, releases are unsigned and Windows SmartScreen may warn you; every release still carries `SHA256SUMS.txt` and a GitHub build provenance attestation.
+Releases of StremioRPC are not signed, so Windows SmartScreen may warn you. The [SignPath Foundation](https://signpath.org), which signs open-source projects for free, asks for a better known project; we may apply again later. Every release carries `SHA256SUMS.txt` and a GitHub build provenance attestation.
 
-## What gets signed
+## What would be signed
 
-Only `StremioRPC.exe`, built by the [Release workflow](.github/workflows/release.yml) on GitHub-hosted runners, from the tagged source in this repository. Nothing built on a personal computer is ever signed.
+Only `StremioRPC.exe`, built by the [Release workflow](.github/workflows/release.yml) on GitHub-hosted runners, from the tagged source in this repository. Nothing built on a personal computer would be signed.
 
 ## Roles
 
