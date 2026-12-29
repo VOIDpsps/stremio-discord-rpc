@@ -1,0 +1,40 @@
+name: winget manifests
+
+# Validates packaging/winget and really installs the package with winget.
+on:
+  push:
+    branches: [main]
+    paths: ["packaging/winget/**", ".github/workflows/winget-check.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Validate and install
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: winget version
+        run: winget --version
+      - name: Validate, install, run and uninstall
+        run: |
+          $dir = (Get-ChildItem packaging/winget -Directory | Select-Object -First 1).FullName
+          winget validate --manifest $dir
+          if ($LASTEXITCODE) { throw "validate: $LASTEXITCODE" }
+          winget settings --enable LocalManifestFiles
+          winget install --manifest $dir --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE) { throw "install: $LASTEXITCODE" }
+          $pkg = Get-ChildItem "$env:LOCALAPPDATA/Microsoft/WinGet/Packages", "$env:ProgramFiles/WinGet/Packages" -Recurse -Filter StremioRPC.exe -ErrorAction SilentlyContinue
+          if (-not $pkg) { throw "StremioRPC.exe not installed" }
+          $pkg.FullName
+          Get-ChildItem "$env:LOCALAPPDATA/Microsoft/WinGet/Links", "$env:ProgramFiles/WinGet/Links" -ErrorAction SilentlyContinue | Select-Object FullName, Target
+          winget uninstall --manifest $dir --disable-interactivity
+          if ($LASTEXITCODE) { throw "uninstall: $LASTEXITCODE" }

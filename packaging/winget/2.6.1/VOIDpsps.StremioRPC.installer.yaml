@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 PackageIdentifier: VOIDpsps.StremioRPC
 PackageVersion: 2.6.1
 InstallerType: zip
@@ -12,4 +12,4 @@ Installers:
     InstallerUrl: https://github.com/VOIDpsps/stremio-discord-rpc/releases/download/v2.6.1/StremioRPC-v2.6.1-windows-x64.zip
     InstallerSha256: 79C60AC066A7842D6B48F6353358017C629A64FD96956E61B06A3CB3A2DB7523
 ManifestType: installer
-ManifestVersion: 1.9.0
+ManifestVersion: 1.28.0
