@@ -112,7 +112,8 @@ Edit it and use **Reload settings** in the tray. No restart is needed, with thre
 | `tmdb.api_key` | `""` | TMDB v3 key or v4 token, for translated titles |
 | `tmdb.language` | `""` | Language of TMDB titles (e.g. `en-US`, `pt-BR`). Empty follows `language` |
 | `text.*` | `""` | Templates with `{name}` `{year}` `{season}` `{episode}` `{episode_name}` `{type}` `{title}` `{site}` `{position}` `{duration}`. Empty uses the text of the chosen language; fill in only what you want to customize |
-| `images.logo` / `images.paused` | URLs | Icons (`https://` URLs up to 256 characters) |
+| `images.logo` | URL | Large logo (`https://` URL up to 256 characters, as in every image) |
+| `images.playing` / `paused` / `device` / `menu` / `private` | project icons | Small badge while playing, paused, on another device, on a title page and in privacy mode |
 | `trusted_hosts` | `stremio.com`, `strem.io`, `127.0.0.1:11470`, `localhost:11470` | Origins whose pages may be read. Only change it if the diagnostics say the Stremio page is "untrusted" |
 | `strict_discord_pipe` | `false` | Only talks to the Discord pipe if it belongs to a known executable (Discord, PTB, Canary, Development, Vesktop, Legcord) |
 | `debug` | `false` | Detailed log |

@@ -385,7 +385,7 @@ func TestOtherDeviceCardWithStremioClosed(t *testing.T) {
 
 	a := fd.next(t)
 	as, _ := a["assets"].(map[string]any)
-	if a["details"] != "Title tt1" || as["small_text"] != "Assistindo em outro aparelho" {
+	if a["details"] != "Title tt1" || as["small_text"] != "Assistindo em outro aparelho" || as["small_image"] != defaultDevice {
 		t.Fatalf("card: %v", a)
 	}
 	ts := a["timestamps"].(map[string]any)
@@ -423,7 +423,7 @@ func TestOtherDevicePrivacy(t *testing.T) {
 	pollAt(t, app.remote, now)
 	cfg.Privacy.Enabled = true
 	b, _ := json.Marshal(app.remoteActivity(&cfg, now))
-	if strings.Contains(string(b), "tt1") || !strings.Contains(string(b), "Stremio") {
+	if strings.Contains(string(b), "tt1") || strings.Contains(string(b), "outro aparelho") || strings.Contains(string(b), "device.png") || !strings.Contains(string(b), "Stremio") {
 		t.Fatalf("privacy: %s", b)
 	}
 	cfg.Privacy.Enabled = false

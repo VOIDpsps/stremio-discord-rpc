@@ -210,9 +210,9 @@ func BuildPlayer(cfg *Config, s *PlayerState, tr *Tracker, now time.Time) *Activ
 			a.Timestamps = tr.timestamps(cfg.TimeDisplay, s, now, 8000)
 		}
 	} else {
-		small := cfg.Images.Logo
+		small := cfg.Images.badge(cfg.Images.Playing, defaultPlaying)
 		if cfg.ShowEpisodeThumb && s.Type == "series" && s.Thumbnail != "" {
-			small = imageOr(s.Thumbnail, cfg.Images.Logo)
+			small = imageOr(s.Thumbnail, small)
 		}
 		a.Assets.SmallImage = small
 		a.Assets.SmallText = fit(tx.Playing, 128, "")
@@ -253,7 +253,8 @@ func buildPrivate(cfg *Config, paused bool, tr *Tracker, now time.Time) *Activit
 		Type:              activityWatching,
 		StatusDisplayType: statusDisplay("name"),
 		Details:           fit(tx.Privacy, 128, "Stremio"),
-		Assets:            &Assets{LargeImage: cfg.Images.Logo, LargeText: "Stremio"},
+		Assets: &Assets{LargeImage: cfg.Images.Logo, LargeText: "Stremio",
+			SmallImage: firstNonEmpty(cfg.Images.Private, defaultPrivate), SmallText: "Stremio"},
 	}
 	if paused {
 		a.Assets.SmallImage = cfg.Images.Paused
@@ -295,7 +296,7 @@ func BuildMenu(cfg *Config, s *PlayerState, tr *Tracker, now time.Time) *Activit
 		a.Assets.LargeImage = imageOr(s.Poster, cfg.Images.Logo)
 		a.Assets.LargeText = fit(s.Name, 128, "")
 		a.Assets.LargeURL = stremioURL("web", s.Type, s.ID, "")
-		a.Assets.SmallImage = cfg.Images.Logo
+		a.Assets.SmallImage = cfg.Images.badge(cfg.Images.Menu, defaultMenu)
 		a.Assets.SmallText = "Stremio"
 	}
 	return a

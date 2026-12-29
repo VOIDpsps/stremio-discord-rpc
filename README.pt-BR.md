@@ -112,7 +112,8 @@ Edite e use **Recarregar configurações** na bandeja. Não precisa reiniciar, c
 | `tmdb.api_key` | `""` | Chave v3 ou token v4 do TMDB, para títulos traduzidos |
 | `tmdb.language` | `""` | Idioma dos títulos do TMDB (ex.: `pt-BR`, `en-US`). Vazio segue o `language` |
 | `text.*` | `""` | Modelos com `{name}` `{year}` `{season}` `{episode}` `{episode_name}` `{type}` `{title}` `{site}` `{position}` `{duration}`. Vazio usa o texto do idioma escolhido; preencha só o que quiser personalizar |
-| `images.logo` / `images.paused` | URLs | Ícones (URLs `https://` com até 256 caracteres) |
+| `images.logo` | URL | Logo grande (URL `https://` de até 256 caracteres, como em todas as imagens) |
+| `images.playing` / `paused` / `device` / `menu` / `private` | ícones do projeto | Selo pequeno: tocando, pausado, em outro aparelho, na página de um título e no modo privacidade |
 | `trusted_hosts` | `stremio.com`, `strem.io`, `127.0.0.1:11470`, `localhost:11470` | Origens cujas páginas podem ser lidas. Só mexa se o diagnóstico disser que a página do Stremio é "não confiável" |
 | `strict_discord_pipe` | `false` | Só fala com o pipe do Discord se ele pertencer a um executável conhecido (Discord, PTB, Canary, Development, Vesktop, Legcord) |
 | `debug` | `false` | Log detalhado |

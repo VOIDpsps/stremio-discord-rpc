@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-12-28
+
+### Changed
+- **New badges on the card**, drawn for this project in one style: playing, paused, other device, title page and privacy. The blue emoji used for the paused state is gone. Images customized in `config.json` are kept, and each badge can be replaced (`images.playing`, `images.paused`, `images.device`, `images.menu`, `images.private`).
+
 ## [2.6.0] - 2026-12-28
 
 ### Added
@@ -130,7 +135,8 @@ Security audit with automated attack tests (see the Security section of the READ
 
 Complete Go rewrite of StremioDiscordRichPresence 0.0.8 (C++/DLL), now for Stremio 5.
 
-[Unreleased]: https://github.com/VOIDpsps/stremio-discord-rpc/compare/v2.6.0...HEAD
+[Unreleased]: https://github.com/VOIDpsps/stremio-discord-rpc/compare/v2.6.1...HEAD
+[2.6.1]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.6.1
 [2.6.0]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.6.0
 [2.5.1]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.5.1
 [2.5.0]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.5.0

@@ -399,7 +399,11 @@ func (a *App) remoteActivity(cfg *Config, now time.Time) *Activity {
 	sanitizeState(st)
 	a.remoteTrack.sessionStart = since
 	act := BuildPlayer(cfg, st, a.remoteTrack, now)
-	if act != nil && act.Assets.SmallImage != "" && cfg.Text.Playing == "" {
+	// Not on the privacy card, which says nothing about how it is watched.
+	if act != nil && act.Assets.SmallImage == cfg.Images.badge(cfg.Images.Playing, defaultPlaying) {
+		act.Assets.SmallImage = firstNonEmpty(cfg.Images.Device, defaultDevice)
+	}
+	if act != nil && act.DetailsURL+act.StateURL != "" && cfg.Text.Playing == "" {
 		act.Assets.SmallText = msgIn(resolveLang(cfg.Language), mOnOtherDevice)
 	}
 	return act

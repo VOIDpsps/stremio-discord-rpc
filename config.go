@@ -135,14 +135,39 @@ type Texts struct {
 	ButtonStremio string `json:"button_stremio"`
 }
 
+// Images: the large logo and the small badges. Empty badges use the
+// project's icons.
 type Images struct {
-	Logo   string `json:"logo"`
-	Paused string `json:"paused"`
+	Logo    string `json:"logo"`
+	Paused  string `json:"paused"`
+	Playing string `json:"playing"`
+	Menu    string `json:"menu"`
+	Device  string `json:"device"`
+	Private string `json:"private"`
+}
+
+// badge returns the playing/menu badge: the configured one; else the custom
+// logo (what these badges showed up to 2.6.0); else the default.
+func (im *Images) badge(custom, def string) string {
+	if custom != "" {
+		return custom
+	}
+	if im.Logo != "" && im.Logo != defaultLogo {
+		return im.Logo
+	}
+	return def
 }
 
 const (
-	defaultLogo   = "https://raw.githubusercontent.com/Stremio/stremio-web/development/assets/images/icon_512x512.png"
-	defaultPaused = "https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/72x72/23f8.png"
+	defaultLogo = "https://raw.githubusercontent.com/Stremio/stremio-web/development/assets/images/icon_512x512.png"
+
+	// Badges drawn for this project (assets/card).
+	cardIcons      = "https://raw.githubusercontent.com/VOIDpsps/stremio-discord-rpc/main/assets/card/"
+	defaultPaused  = cardIcons + "paused.png"
+	defaultPlaying = cardIcons + "playing.png"
+	defaultMenu    = cardIcons + "menu.png"
+	defaultDevice  = cardIcons + "device.png"
+	defaultPrivate = cardIcons + "private.png"
 )
 
 // Discord application of this project ("Stremio" on the Developer Portal).
@@ -152,11 +177,12 @@ const defaultClientID = "1587195248851943476"
 // default up to 2.3.0: migrated so the presence does not depend on it.
 const legacyClientID = "997798118185771059"
 
-// Image URLs shipped by older versions that no longer load in Discord.
+// Image URLs shipped by older versions: dead, or replaced by the badges.
 var deadImages = map[string]string{
 	"https://raw.githubusercontent.com/Stremio/stremio-web/development/images/icon.png":            defaultLogo,
 	"https://raw.githubusercontent.com/Stremio/stremio-web/refs/heads/development/images/icon.png": defaultLogo,
-	"https://i.imgur.com/eCUJpm9.png": defaultPaused,
+	"https://i.imgur.com/eCUJpm9.png":                                          defaultPaused,
+	"https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/72x72/23f8.png": defaultPaused,
 }
 
 func defaultConfig() Config {
