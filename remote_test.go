@@ -375,7 +375,7 @@ func TestOtherDeviceCardWithStremioClosed(t *testing.T) {
 	f.push("tt1", "movie", "tt1", time.Now().Add(-10*time.Second), 0, 600000, 7200000)
 	cfg := defaultConfig()
 	cfg.CDPPort = freePort(t)
-	cfg.OtherDevices = true
+	cfg.OtherDevices, cfg.OtherDevicesBackground = true, true
 	app := NewApp(cfg, filepath.Join(t.TempDir(), "config.json"))
 	app.remote.base = f.srv.URL + "/"
 	app.meta.base = "http://127.0.0.1:1"
@@ -446,7 +446,7 @@ func TestLifecycleOtherDevices(t *testing.T) {
 
 	buf, open, closeS, stop, done := lifecycleHarness(t, "launch")
 	c, _ := readConfig(harnessCfgPath)
-	c.OtherDevices = true
+	c.OtherDevices, c.OtherDevicesBackground = true, true
 	saveConfig(harnessCfgPath, c)
 	saveSession("INVALIDATEDKEY1") // no network in this test: never accepted
 	open()
@@ -472,7 +472,7 @@ func TestLifecycleOtherDevices(t *testing.T) {
 	app := NewApp(c, harnessCfgPath)
 	stop2, res := make(chan struct{}), make(chan bool, 1)
 	go func() { res <- app.Run(stop2, nil) }()
-	app.Send(cmdToggleDevices)
+	app.Send(cmdToggleBackground)
 	select {
 	case quit := <-res:
 		if quit || !app.restart {
@@ -486,5 +486,55 @@ func TestLifecycleOtherDevices(t *testing.T) {
 	}
 	if auto[len(auto)-1] {
 		t.Fatal("still starts with Windows")
+	}
+}
+
+// Without the background option nothing stays behind: StremioRPC leaves with
+// Stremio, stores no session and undoes what 2.6.1 had set up.
+func TestLifecycleOtherDevicesOnlyWithStremio(t *testing.T) {
+	path := fakeSessionStore(t)
+	var mu sync.Mutex
+	last := true
+	autostartFn = func(on bool) error { mu.Lock(); last = on; mu.Unlock(); return nil }
+	_, open, closeS, _, done := lifecycleHarness(t, "launch")
+	c, _ := readConfig(harnessCfgPath)
+	c.OtherDevices = true
+	saveConfig(harnessCfgPath, c)
+	saveSession(testKey) // left by 2.6.1
+	open()
+	time.Sleep(400 * time.Millisecond)
+	closeS()
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("still running after Stremio closed")
+	}
+	if _, err := os.Stat(path); err == nil {
+		t.Fatal("session still stored")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if last {
+		t.Fatal("still starts with Windows")
+	}
+}
+
+// run_mode always + other_devices without background: Stremio closed means
+// no polling and no card.
+func TestOtherDevicesNeedStremioOpen(t *testing.T) {
+	logger.SetOutput(io.Discard)
+	fakeSessionStore(t)
+	saveSession(testKey)
+	cfg := defaultConfig()
+	cfg.CDPPort = freePort(t)
+	cfg.OtherDevices = true
+	app := NewApp(cfg, filepath.Join(t.TempDir(), "config.json"))
+	if app.remote.HasSession() {
+		t.Fatal("stored session used without the background option")
+	}
+	app.remote.SetKey(testKey) // read from Stremio while it was open
+	app.refresh()              // Stremio is gone
+	if app.remote.HasSession() || app.Status().OtherDevice {
+		t.Fatal("still following other devices")
 	}
 }

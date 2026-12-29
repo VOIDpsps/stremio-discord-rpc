@@ -18,7 +18,7 @@ What is stored, only on your PC:
 
 - settings (`config.json`), a log and the current status, next to the program or in `%APPDATA%\StremioRPC`;
 - copies of the Stremio shortcuts it replaced, in `%LOCALAPPDATA%\StremioRPC`;
-- with **other devices** on, the Stremio session key, encrypted by Windows for your user. It is deleted when you turn the option off, sign out of Stremio or run `uninstall.bat`.
+- with **other devices, even while Stremio is closed** on, the Stremio session key, encrypted by Windows for your user. It is deleted when you turn the option off, sign out of Stremio or run `uninstall.bat`.
 
 Privacy mode, a blacklist and hidden content types control what appears on the card (see the [README](README.md#settings-configjson)).
 

@@ -83,6 +83,7 @@ const (
 	menuQuit
 	menuDevices
 	menuSkip
+	menuBackground
 	menuLang = 1000 // menuLang+0 = automatic, menuLang+1+i = supportedLangs[i]
 )
 
@@ -312,6 +313,11 @@ func (t *Tray) showMenu() {
 	add(mfString|check(st.ShowInMenu), menuShowMenu, T(mTrayShowInMenu))
 	cfg := t.app.Config()
 	add(mfString|check(cfg.OtherDevices), menuDevices, T(mTrayDevices))
+	bg := check(cfg.background())
+	if !cfg.OtherDevices {
+		bg = mfGrayed
+	}
+	add(mfString|bg, menuBackground, "    "+T(mTrayBackground))
 	add(mfString|check(cfg.SkipButton), menuSkip, T(mTraySkip))
 
 	// Language submenu: automatic + each language in its own name.
@@ -350,6 +356,8 @@ func (t *Tray) showMenu() {
 		t.app.Send(cmdToggleMenu)
 	case menuDevices:
 		t.app.Send(cmdToggleDevices)
+	case menuBackground:
+		t.app.Send(cmdToggleBackground)
 	case menuSkip:
 		t.app.Send(cmdToggleSkip)
 	case menuOpenConfig:

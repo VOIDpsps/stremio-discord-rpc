@@ -23,6 +23,7 @@ const (
 	cmdQuit
 	cmdToggleDevices
 	cmdToggleSkip
+	cmdToggleBackground
 
 	// cmdSetLang+0 sets "auto"; cmdSetLang+1+i sets supportedLangs[i].
 	cmdSetLang command = 100
@@ -117,7 +118,11 @@ func NewApp(cfg Config, cfgPath string) *App {
 	a.remoteTrack = NewTracker()
 	a.skip = NewSkipClient(a.metaReady)
 	if cfg.OtherDevices {
-		a.remote = NewRemote(loadSession(), a.metaReady)
+		key := ""
+		if cfg.background() {
+			key = loadSession()
+		}
+		a.remote = NewRemote(key, a.metaReady)
 	}
 	return a
 }
@@ -227,13 +232,30 @@ func (a *App) handle(c command) bool {
 		a.toggle(func(c *Config) *bool { return &c.ShowInMenu }, "mostrar no menu")
 	case cmdToggleSkip:
 		a.toggle(func(c *Config) *bool { return &c.SkipButton }, "botão de pular abertura")
+	case cmdToggleBackground:
+		if !a.Config().OtherDevices {
+			return false // greyed out in the menu
+		}
+		was := a.Config().background()
+		a.toggle(func(c *Config) *bool { return &c.OtherDevicesBackground }, "outros aparelhos com o Stremio fechado")
+		if on := a.Config().background(); on != was {
+			a.otherDevicesChanged()
+			if on {
+				go notifyFn(T(mBackgroundOn))
+			}
+			return false
+		}
 	case cmdToggleDevices:
 		was := a.Config().OtherDevices
 		a.toggle(func(c *Config) *bool { return &c.OtherDevices }, "outros aparelhos")
 		if on := a.Config().OtherDevices; on != was {
 			a.otherDevicesChanged()
 			if on {
-				go notifyFn(T(mDevicesOn))
+				msg := mDevicesOn
+				if a.Config().background() { // it was already on underneath
+					msg = mBackgroundOn
+				}
+				go notifyFn(T(msg))
 			}
 			return false
 		}
@@ -314,7 +336,7 @@ func (a *App) apply(cfg Config) {
 		a.cdp = NewCDP(cfg.CDPPort, cfg.TrustedHosts)
 	}
 	setUILang(cfg.Language)
-	if cfg.OtherDevices != old.OtherDevices {
+	if cfg.OtherDevices != old.OtherDevices || cfg.background() != old.background() {
 		a.otherDevicesChanged()
 	}
 	if tmdbConfig(&cfg) != tmdbConfig(&old) {
@@ -325,7 +347,7 @@ func (a *App) apply(cfg Config) {
 	}
 }
 
-// otherDevicesChanged applies the new other_devices value outside this
+// otherDevicesChanged applies the new other_devices values outside this
 // session (stored key, start with Windows) and asks for a new session,
 // since the setting decides whether StremioRPC outlives Stremio.
 func (a *App) otherDevicesChanged() {
@@ -337,21 +359,22 @@ func (a *App) otherDevicesChanged() {
 // syncOtherDevices makes the stored session and the start with Windows match
 // the setting. In the auto/always modes install.bat owns the latter.
 func syncOtherDevices(cfg *Config) {
-	if !cfg.OtherDevices {
+	if !cfg.background() {
 		if err := deleteSession(); err != nil {
 			logf("não foi possível apagar a sessão guardada: %v", err)
 		}
 	}
 	if cfg.RunMode == "launch" {
-		if err := autostartFn(cfg.OtherDevices); err != nil && !errors.Is(err, errUnsupported) {
-			logf("iniciar com o Windows (%v): %v", cfg.OtherDevices, err)
+		if err := autostartFn(cfg.background()); err != nil && !errors.Is(err, errUnsupported) {
+			logf("iniciar com o Windows (%v): %v", cfg.background(), err)
 		}
 	}
 }
 
-// captureSession keeps the stored session equal to the one signed in to
-// Stremio on this PC (checked when Stremio opens and once a minute).
-func (a *App) captureSession(now time.Time) {
+// captureSession keeps the session in use equal to the one signed in to
+// Stremio on this PC (checked when Stremio opens and once a minute). It is
+// stored only for other_devices_background.
+func (a *App) captureSession(cfg *Config, now time.Time) {
 	if a.remote == nil || now.Sub(a.sessionAt) < time.Minute {
 		return
 	}
@@ -364,9 +387,11 @@ func (a *App) captureSession(now time.Time) {
 	switch {
 	case s.State == "in" && validSessionKey(s.Key):
 		if a.remote.SetKey(s.Key) {
-			if err := saveSession(s.Key); err != nil {
-				logf("não foi possível guardar a sessão do Stremio: %v", err)
-				return
+			if cfg.background() {
+				if err := saveSession(s.Key); err != nil {
+					logf("não foi possível guardar a sessão do Stremio: %v", err)
+					return
+				}
 			}
 			logf("outros aparelhos: conta do Stremio conectada")
 		}
@@ -475,7 +500,7 @@ func (a *App) refresh() {
 		// session down (the card would blink and the timer restart). Only
 		// give up after 3 failures in a row — or at once when the tab shows
 		// a page that is not Stremio.
-		if a.stremioUp && a.failures < 3 && !errors.As(err, &untrusted) && !(cfg.OtherDevices && stremioGone()) {
+		if a.stremioUp && a.failures < 3 && !errors.As(err, &untrusted) && !(cfg.background() && stremioGone()) {
 			debugf("falha temporária ao ler o Stremio (%d/3): %v", a.failures, err)
 			return
 		}
@@ -490,7 +515,9 @@ func (a *App) refresh() {
 		a.reanchor.Stop()
 		a.skipVideo, a.sessionAt = "", time.Time{}
 		waiting := T(mStatusWaiting)
-		if a.remote != nil {
+		if a.remote != nil && !cfg.background() {
+			a.remote.SetKey("") // only while Stremio is open; read again then
+		} else if a.remote != nil {
 			a.remote.SetLocal(false, "")
 			if act := a.remoteActivity(&cfg, now); act != nil {
 				a.send(act)
@@ -526,7 +553,7 @@ func (a *App) refresh() {
 		a.stremioUp, a.lastErr = true, ""
 	}
 
-	a.captureSession(now)
+	a.captureSession(&cfg, now)
 	act := a.build(&cfg, &st, now)
 	a.noteEpisode(&cfg, &st)
 	a.remoteShown = false
@@ -542,7 +569,7 @@ func (a *App) refresh() {
 	a.send(act)
 	// Paused with a position clock: Discord keeps counting on its own, so
 	// come back in 10 s (if no poll came first) to pull it back.
-	if act != nil && act.Timestamps != nil && !a.tracker.pausedSince.IsZero() {
+	if cfg.PausedTimer == "clock" && act != nil && act.Timestamps != nil && !a.tracker.pausedSince.IsZero() {
 		a.reanchor.Reset(10 * time.Second)
 	} else {
 		a.reanchor.Stop()

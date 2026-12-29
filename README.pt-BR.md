@@ -87,12 +87,13 @@ Edite e use **Recarregar configurações** na bandeja. Não precisa reiniciar, c
 | `client_id` | `1587195248851943476` | Application ID do Discord (o nome do app aparece como "Assistindo **Stremio**"). O ID usado antes da 2.3.0, do projeto original, é trocado automaticamente |
 | `cdp_port` | `9339` | Porta do DevTools. Se mudar, rode `install.bat` de novo |
 | `run_mode` | `launch` | `launch` (os atalhos do Stremio abrem o StremioRPC junto; nada em segundo plano), `auto` (inicia com o Windows e espera o Stremio abrir) ou `always`. Ao mudar, rode `uninstall.bat` e depois `install.bat` |
-| `paused_timer` | `position` | Pausado: `position` (o relógio mostra a posição do vídeo) ou `none` (o Discord conta o tempo desde a pausa) |
+| `paused_timer` | `text` | Pausado (o Discord não deixa parar o relógio nem congelar a barra no meio): `text` (a posição vai escrita no card e o relógio conta o tempo desde a pausa), `frozen` (também escrita, com a barra parada e cheia, terminando na posição), `clock` (a barra fica perto da posição e volta a cada 8–10 s) ou `none` |
 | `realtime` | `true` | Eventos em tempo real (hook na página) |
 | `poll_interval` | `5` | Leitura de segurança, em segundos (1–60) |
 | `tray_icon` | `true` | Ícone na bandeja |
 | `show_in_menu` | `true` | Mostra "Navegando no catálogo" / "Vendo detalhes" |
 | `other_devices` | `false` | Mostra também o que você assiste em outros aparelhos (veja [Outros aparelhos](#outros-aparelhos)). Também na bandeja |
+| `other_devices_background` | `false` | Com `other_devices`: também com o Stremio fechado no PC. O StremioRPC passa a iniciar com o Windows e fica em segundo plano |
 | `skip_button` | `false` | Botão de pular abertura / recapitulação / créditos dentro do Stremio (veja [Botão de pular](#botão-de-pular)). Também na bandeja |
 | `show_when_paused` | `true` | `false` esconde enquanto pausado |
 | `clear_paused_after_min` | `0` | Some depois de N min pausado (0 = nunca) |
@@ -122,10 +123,10 @@ Edite e use **Recarregar configurações** na bandeja. Não precisa reiniciar, c
 
 ## Outros aparelhos
 
-Ligue **Mostrar outros aparelhos (celular, TV)** na bandeja para mostrar também o que você assiste no Stremio de qualquer aparelho com a mesma conta, mesmo com o Stremio fechado no PC.
+Ligue **Mostrar outros aparelhos (celular, TV)** na bandeja para mostrar também o que você assiste no Stremio de qualquer aparelho com a mesma conta, enquanto o Stremio estiver aberto neste PC. Para mostrar também com o Stremio fechado, ligue a opção logo abaixo dela.
 
-- Abra o Stremio neste PC, com a conta conectada, uma vez. A sessão do Stremio fica guardada em `%LOCALAPPDATA%\StremioRPC\session.bin`, criptografada pelo Windows para o seu usuário. Desligar a opção (ou sair da conta no Stremio do PC) apaga a sessão.
-- O PC precisa estar ligado, com o Discord aberto. O StremioRPC passa a iniciar com o Windows e fica ativo, em qualquer `run_mode`.
+- A sessão do Stremio é lida do próprio Stremio e fica só na memória. Apenas a segunda opção a guarda, em `%LOCALAPPDATA%\StremioRPC\session.bin`, criptografada pelo Windows para o seu usuário; desligá-la (ou sair da conta no Stremio do PC) apaga a sessão.
+- O PC precisa estar ligado, com o Discord aberto. Com a segunda opção, o StremioRPC inicia com o Windows e fica em segundo plano, em qualquer `run_mode`; sem ela, nada fica rodando quando o Stremio fecha.
 - Ele segue a posição que o Stremio sincroniza com a conta: o card costuma aparecer em até meio minuto depois de abrir o Stremio e dar play, e some cerca de 10 segundos depois de você pausar ou sair.
 - Limites: o Stremio sincroniza a cada 3 minutos durante a reprodução e quando o vídeo para, mas não quando ele retoma. Por isso o card some durante a pausa e pode levar até 3 minutos para voltar. Quando o vídeo para nos primeiros 90 segundos, provavelmente está carregando: o card fica e some em cerca de 3 minutos se a reprodução não continuou. Começar um segundo título logo depois de outro também pode levar até 3 minutos para aparecer. O player deste PC sempre tem prioridade.
 
@@ -167,7 +168,7 @@ A versão 2.1.1 passou por uma auditoria, revista novamente antes da 2.3.0, com 
 | Addon com link malicioso | IDs validados (`tt` + dígitos, anime numérico); imagens só `https://`; links sempre para IMDb/Kitsu/MAL/AniList/Stremio |
 | Injeção de template (`{name}` dentro de um título) | Substituição em passada única |
 | Respostas gigantes (memória) | Limites: lista de páginas 1 MB, mensagens 8 MB, Cinemeta 16 MB, TMDB 1 MB, Discord 1 MB |
-| Sessão do Stremio (só com `other_devices`) | Criptografada com DPAPI para o seu usuário do Windows, enviada só a `api.strem.io` por HTTPS sem seguir redirecionamentos, nunca gravada em log; apagada ao desligar a opção, ao sair da conta, se o Stremio a recusar e pelo `uninstall.bat` |
+| Sessão do Stremio (só com `other_devices`) | Só na memória; com `other_devices_background`, criptografada com DPAPI para o seu usuário do Windows, enviada só a `api.strem.io` por HTTPS sem seguir redirecionamentos, nunca gravada em log; apagada ao desligar a opção, ao sair da conta, se o Stremio a recusar e pelo `uninstall.bat` |
 | Tempos de pular errados ou maliciosos | Só números são usados, conferidos com a duração do vídeo; o botão só muda a posição da reprodução, e só quando você clica |
 | Chave do TMDB em log | Mascarada (`api_key=***`) em qualquer erro |
 | Pipe falso do Discord se passando por ele (impersonation) | Pipe aberto com `SECURITY_IDENTIFICATION`; dono do pipe registrado no log; modo estrito opcional |
@@ -179,7 +180,7 @@ A versão 2.1.1 passou por uma auditoria, revista novamente antes da 2.3.0, com 
   Ela só escuta em `127.0.0.1` (a rede não alcança), e o Chromium bloqueia conexões vindas de sites no navegador (checagem de Origin e Host).
   Em PC compartilhado, prefira o `--launch` a deixar o registro instalado, e use `uninstall.bat` quando não quiser o RPC.
 - **Outro programa se passando pelo Discord:** por padrão, qualquer programa da sua conta que crie o pipe `discord-ipc-0` antes do Discord recebe o que você está assistindo (o dono do pipe fica registrado no log). Com `"strict_discord_pipe": true` o app só conversa com os executáveis conhecidos (Discord, PTB, Canary, Development, Vesktop e Legcord); outros clientes, como o arRPC, deixam de funcionar.
-- **Malware já rodando na sua conta:** consegue ler os arquivos do Stremio de qualquer forma, com ou sem este app. Isso inclui a sessão guardada por `other_devices`, que o Windows descriptografa para qualquer programa do seu usuário.
+- **Malware já rodando na sua conta:** consegue ler os arquivos do Stremio de qualquer forma, com ou sem este app. Isso inclui a sessão guardada por `other_devices_background`, que o Windows descriptografa para qualquer programa do seu usuário.
 - **Executável não assinado:** o Windows SmartScreen pode avisar. Confira o hash no `SHA256SUMS.txt` da release, verifique o atestado de origem (o `.exe` é compilado pelo GitHub Actions a partir deste código) ou compile você mesmo.
 
 ## Compilar

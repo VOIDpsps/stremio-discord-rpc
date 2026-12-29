@@ -46,9 +46,14 @@ type Config struct {
 	ShowEpisodeProgress bool `json:"show_episode_progress"`
 
 	// Show what other devices signed in to the same Stremio account (phone,
-	// TV) are playing. Stores the session key, encrypted by Windows, and
-	// keeps StremioRPC running with Windows in every run_mode.
+	// TV) are playing, while Stremio is open on this PC. The session is read
+	// from Stremio and kept in memory only.
 	OtherDevices bool `json:"other_devices"`
+
+	// Also while Stremio is closed on this PC: stores the session key,
+	// encrypted by Windows, and keeps StremioRPC running, started with
+	// Windows, in every run_mode. Only with other_devices.
+	OtherDevicesBackground bool `json:"other_devices_background"`
 
 	// "Skip intro" button inside Stremio's player. Looks episodes up in
 	// TheIntroDB / AniSkip (they receive the title id and episode number).
@@ -62,9 +67,11 @@ type Config struct {
 	// "elapsed_total" (bar), "elapsed", "remaining" or "none".
 	TimeDisplay string `json:"time_display"`
 
-	// While paused: "position" keeps Discord's clock on the playback
-	// position (re-sent whenever it drifted ≥8 s); "none" lets Discord
-	// count the time since the pause.
+	// While paused (Discord cannot stop its clock nor freeze the bar halfway):
+	// "text" writes the position on the card and the clock counts the time
+	// since the pause; "frozen" also writes it and shows a still, full bar
+	// that ends at the position; "clock" keeps the bar near the position, pulling it
+	// back every 8-10 s; "none" sends no position and no clock.
 	PausedTimer string `json:"paused_timer"`
 
 	// "poster" or "episode" (episode thumbnail when there is one).
@@ -199,7 +206,7 @@ func defaultConfig() Config {
 		ShowButtons:         true,
 		ShowEpisodeProgress: true,
 		TimeDisplay:         "elapsed_total",
-		PausedTimer:         "position",
+		PausedTimer:         "text",
 		LargeImage:          "poster",
 		LinkTarget:          "web",
 		StatusDisplay:       "details",
@@ -330,7 +337,10 @@ func (c *Config) normalize() (fixes []string) {
 	oneOf(&c.StatusDisplay, d.StatusDisplay, "name", "details", "state")
 	oneOf(&c.TimeDisplay, d.TimeDisplay, "elapsed_total", "elapsed", "remaining", "none")
 	oneOf(&c.LargeImage, d.LargeImage, "poster", "episode")
-	oneOf(&c.PausedTimer, d.PausedTimer, "position", "none")
+	if c.PausedTimer == "position" { // default up to 2.6.1, written to every config.json
+		c.PausedTimer = d.PausedTimer
+	}
+	oneOf(&c.PausedTimer, d.PausedTimer, "text", "frozen", "clock", "none")
 	if c.Text.Paused == "Pausado" { // default of 2.0/2.1
 		c.Text.Paused = d.Text.Paused
 	}
@@ -419,6 +429,9 @@ func saveConfig(path string, cfg Config) error {
 	}
 	return nil
 }
+
+// background reports whether StremioRPC must outlive Stremio.
+func (c Config) background() bool { return c.OtherDevices && c.OtherDevicesBackground }
 
 // hiddenType reports whether privacy.hide_types covers typ.
 func (p *Privacy) hiddenType(typ string) bool {

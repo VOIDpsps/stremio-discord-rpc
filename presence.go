@@ -67,7 +67,7 @@ func (t *Tracker) isPaused(s *PlayerState, now time.Time) bool {
 //
 // tolerance is how far the derived start may drift before it is re-sent:
 // 3 s while playing (catches seeks); while paused the clock Discord shows
-// keeps running on its own, so it is re-sent once it has drifted ≥8 s
+// keeps running on its own (paused_timer "clock"), so it is re-sent once it has drifted ≥8 s
 // (about every 8-10 s, depending on poll_interval and the re-anchor timer).
 func (t *Tracker) timestamps(mode string, s *PlayerState, now time.Time, tolerance int64) *Timestamps {
 	if mode == "none" || !s.Core || s.Time <= 0 && s.Duration <= 0 {
@@ -204,10 +204,22 @@ func BuildPlayer(cfg *Config, s *PlayerState, tr *Tracker, now time.Time) *Activ
 		if s.Time <= 0 { // position unknown: no "--:--"
 			a.Assets.SmallText = msgIn(resolveLang(cfg.Language), mPausedShort)
 		}
-		// Discord always shows a running clock; without timestamps it counts
-		// time since the pause. Anchor it to the playback position instead.
-		if cfg.PausedTimer == "position" {
+		switch cfg.PausedTimer {
+		case "clock":
 			a.Timestamps = tr.timestamps(cfg.TimeDisplay, s, now, 8000)
+		case "text", "frozen":
+			at := a.Assets.SmallText // "Paused at 44:20 of 2:39:00"
+			if s.Time > 0 && s.Duration <= 0 {
+				at = msgIn(resolveLang(cfg.Language), mPausedAt, clock(s.Time))
+			}
+			a.State = fit(strings.TrimSuffix(at+" · "+a.State, " · "), 128, at)
+			since := tr.pausedSince.UnixMilli()
+			a.Timestamps = &Timestamps{Start: since} // time since the pause
+			if cfg.PausedTimer == "frozen" && s.Time > 0 {
+				// Discord stops the clock only when the end has passed, and
+				// shows that end as the total.
+				a.Timestamps = &Timestamps{Start: since - int64(s.Time), End: since}
+			}
 		}
 	} else {
 		small := cfg.Images.badge(cfg.Images.Playing, defaultPlaying)

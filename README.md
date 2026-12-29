@@ -10,7 +10,7 @@ and clickable links, updated **in real time**.
 
 ![Discord card: watching, paused and in the menu](docs/discord-presence.png)
 
-<sub>Watching (progress bar), paused (the clock shows the playback position) and browsing the menu (time in the menu: since Stremio opened, or since you left the player). Shown here in Portuguese; the card follows your language.</sub>
+<sub>Watching (progress bar), paused and browsing the menu (time in the menu: since Stremio opened, or since you left the player). Shown here in Portuguese; the card follows your language.</sub>
 
 **Optional extras:** show what you watch on your [phone or TV](#other-devices), and a [skip intro button](#skip-button) inside Stremio.
 
@@ -87,12 +87,13 @@ Edit it and use **Reload settings** in the tray. No restart is needed, with thre
 | `client_id` | `1587195248851943476` | Discord Application ID (the app name shows as "Watching **Stremio**"). The ID used before 2.3.0, from the original project, is replaced automatically |
 | `cdp_port` | `9339` | DevTools port. If you change it, run `install.bat` again |
 | `run_mode` | `launch` | `launch` (Stremio's shortcuts open StremioRPC too; nothing in the background), `auto` (starts with Windows and waits for Stremio) or `always`. After changing it, run `uninstall.bat` and then `install.bat` |
-| `paused_timer` | `position` | While paused: `position` (the clock shows the playback position) or `none` (Discord counts the time since the pause) |
+| `paused_timer` | `text` | While paused (Discord cannot stop its clock or freeze the bar halfway): `text` (the position is written on the card and the clock counts the time since the pause), `frozen` (also written, with a still, full bar that ends at the position), `clock` (the bar stays near the position, jumping back every 8–10 s) or `none` |
 | `realtime` | `true` | Real-time events (hook in the page) |
 | `poll_interval` | `5` | Safety read, in seconds (1–60) |
 | `tray_icon` | `true` | Tray icon |
 | `show_in_menu` | `true` | Shows "Browsing the catalog" / "Viewing details" |
 | `other_devices` | `false` | Also shows what you watch on other devices (see [Other devices](#other-devices)). Also in the tray |
+| `other_devices_background` | `false` | With `other_devices`: also while Stremio is closed on the PC. StremioRPC then starts with Windows and stays in the background |
 | `skip_button` | `false` | Skip intro / recap / credits button inside Stremio (see [Skip button](#skip-button)). Also in the tray |
 | `show_when_paused` | `true` | `false` hides the card while paused |
 | `clear_paused_after_min` | `0` | Hides it after N minutes paused (0 = never) |
@@ -122,10 +123,10 @@ Edit it and use **Reload settings** in the tray. No restart is needed, with thre
 
 ## Other devices
 
-Turn on **Show other devices (phone, TV)** in the tray to also show what you watch in Stremio on any device signed in to the same account, even with Stremio closed on the PC.
+Turn on **Show other devices (phone, TV)** in the tray to also show what you watch in Stremio on any device signed in to the same account, while Stremio is open on this PC. To show it with Stremio closed too, turn on the option right below it.
 
-- Open Stremio on this PC, signed in, once. Your Stremio session is then stored in `%LOCALAPPDATA%\StremioRPC\session.bin`, encrypted by Windows for your user. Turning the option off (or signing out in Stremio on the PC) deletes it.
-- The PC must be on, with Discord open. StremioRPC starts with Windows and stays active, in every `run_mode`.
+- Your Stremio session is read from Stremio itself and kept in memory. Only the second option stores it, in `%LOCALAPPDATA%\StremioRPC\session.bin`, encrypted by Windows for your user; turning it off (or signing out in Stremio on the PC) deletes it.
+- The PC must be on, with Discord open. With the second option, StremioRPC starts with Windows and stays in the background, in every `run_mode`; without it, nothing stays behind when Stremio closes.
 - It follows the position that Stremio syncs with your account: the card usually appears within half a minute of opening Stremio and playing something, and disappears about 10 seconds after you pause or leave.
 - Limits: Stremio syncs every 3 minutes while playing and when the video stops, but not when it resumes. So the card is hidden while paused and can take up to 3 minutes to come back. When the video stops in the first 90 seconds, it is probably loading: the card stays, and goes away within about 3 minutes if playback did not go on. Starting a second title right after another can also take up to 3 minutes to show. The player on this PC always has priority.
 
@@ -167,7 +168,7 @@ Version 2.1.1 went through an audit, reviewed again before 2.3.0, with automated
 | Addon with a malicious link | IDs validated (`tt` + digits, numeric anime IDs); images only `https://`; links always to IMDb/Kitsu/MAL/AniList/Stremio |
 | Template injection (`{name}` inside a title) | Single-pass substitution |
 | Huge responses (memory) | Limits: page list 1 MB, messages 8 MB, Cinemeta 16 MB, TMDB 1 MB, Discord 1 MB |
-| Stremio session (only with `other_devices`) | Encrypted with DPAPI for your Windows user, sent only to `api.strem.io` over HTTPS without following redirects, never logged; deleted when the option is turned off, on sign-out, if Stremio refuses it and by `uninstall.bat` |
+| Stremio session (only with `other_devices`) | In memory only; with `other_devices_background`, encrypted with DPAPI for your Windows user, sent only to `api.strem.io` over HTTPS without following redirects, never logged; deleted when the option is turned off, on sign-out, if Stremio refuses it and by `uninstall.bat` |
 | Wrong or malicious skip times | Only numbers are used, checked against the length of the video; the button only moves the playback position, and only when you click it |
 | TMDB key in the log | Masked (`api_key=***`) in every error |
 | A fake Discord pipe posing as Discord (impersonation) | Pipe opened with `SECURITY_IDENTIFICATION`; pipe owner logged; optional strict mode |
@@ -179,7 +180,7 @@ Version 2.1.1 went through an audit, reviewed again before 2.3.0, with automated
   It only listens on `127.0.0.1` (the network cannot reach it), and Chromium blocks connections from websites in the browser (Origin and Host checks).
   On a shared PC, prefer `--launch` over leaving the registry installed, and run `uninstall.bat` when you do not want the RPC.
 - **Another program posing as Discord:** by default, any program in your account that creates the `discord-ipc-0` pipe before Discord receives what you are watching (the pipe owner is logged). With `"strict_discord_pipe": true` the app only talks to known executables (Discord, PTB, Canary, Development, Vesktop and Legcord); other clients, such as arRPC, stop working.
-- **Malware already running in your account:** can read Stremio's files anyway, with or without this app. That includes the session stored by `other_devices`, which Windows decrypts for any program of your user.
+- **Malware already running in your account:** can read Stremio's files anyway, with or without this app. That includes the session stored by `other_devices_background`, which Windows decrypts for any program of your user.
 - **Unsigned executable:** Windows SmartScreen may warn you. Check the hash in the release's `SHA256SUMS.txt`, verify the build attestation (the `.exe` is built by GitHub Actions from this code) or build it yourself.
 
 ## Building

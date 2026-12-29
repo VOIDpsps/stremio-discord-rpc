@@ -312,6 +312,9 @@ const (
 	mSkipIntro
 	mSkipRecap
 	mSkipCredits
+	mTrayBackground
+	mBackgroundOn
+	mPausedAt
 	numMsgs
 )
 
@@ -319,7 +322,10 @@ var messages = map[string][numMsgs]string{
 	"pt-BR": {
 		mTrayDevices:        "Mostrar outros aparelhos (celular, TV)",
 		mTraySkip:           "Botão de pular abertura no Stremio",
-		mDevicesOn:          "O StremioRPC agora mostra também o que você assiste em outros aparelhos com a mesma conta do Stremio (celular, TV).\n\n• Abra o Stremio neste PC com a sua conta conectada pelo menos uma vez.\n• A sessão do Stremio fica guardada neste PC, criptografada pelo Windows para o seu usuário. Desligar esta opção apaga a sessão.\n• O StremioRPC passa a iniciar com o Windows e fica ativo mesmo com o Stremio fechado.",
+		mDevicesOn:          "O StremioRPC agora mostra também o que você assiste em outros aparelhos com a mesma conta do Stremio (celular, TV), enquanto o Stremio estiver aberto neste PC, com a sua conta conectada.\n\nPara mostrar também com o Stremio fechado, ligue a opção logo abaixo desta no menu.",
+		mTrayBackground:     "… mesmo com o Stremio fechado no PC",
+		mBackgroundOn:       "O StremioRPC agora mostra os outros aparelhos mesmo com o Stremio fechado neste PC.\n\n• Ele passa a iniciar com o Windows e fica em segundo plano.\n• A sessão do Stremio fica guardada neste PC, criptografada pelo Windows para o seu usuário. Desligar esta opção apaga a sessão.",
+		mPausedAt:           "Pausado em %s",
 		mStatusNoSession:    "Outros aparelhos: abra o Stremio neste PC com a sua conta",
 		mOnOtherDevice:      "Assistindo em outro aparelho",
 		mSkipIntro:          "Pular abertura",
@@ -401,7 +407,10 @@ var messages = map[string][numMsgs]string{
 	"en": {
 		mTrayDevices:        "Show other devices (phone, TV)",
 		mTraySkip:           "Skip intro button in Stremio",
-		mDevicesOn:          "StremioRPC now also shows what you watch on other devices signed in to the same Stremio account (phone, TV).\n\n• Open Stremio on this PC, signed in to your account, at least once.\n• Your Stremio session is stored on this PC, encrypted by Windows for your user. Turning this option off deletes it.\n• StremioRPC now starts with Windows and stays active even while Stremio is closed.",
+		mDevicesOn:          "StremioRPC now also shows what you watch on other devices signed in to the same Stremio account (phone, TV), while Stremio is open on this PC with your account.\n\nTo show them with Stremio closed too, turn on the option right below this one in the menu.",
+		mTrayBackground:     "… even while Stremio is closed on the PC",
+		mBackgroundOn:       "StremioRPC now shows other devices even while Stremio is closed on this PC.\n\n• It starts with Windows and stays in the background.\n• Your Stremio session is stored on this PC, encrypted by Windows for your user. Turning this option off deletes it.",
+		mPausedAt:           "Paused at %s",
 		mStatusNoSession:    "Other devices: open Stremio on this PC with your account",
 		mOnOtherDevice:      "Watching on another device",
 		mSkipIntro:          "Skip intro",
@@ -483,7 +492,10 @@ var messages = map[string][numMsgs]string{
 	"es": {
 		mTrayDevices:        "Mostrar otros dispositivos (móvil, TV)",
 		mTraySkip:           "Botón para saltar la intro en Stremio",
-		mDevicesOn:          "StremioRPC ahora también muestra lo que ves en otros dispositivos con la misma cuenta de Stremio (móvil, TV).\n\n• Abre Stremio en este PC con tu cuenta iniciada al menos una vez.\n• Tu sesión de Stremio se guarda en este PC, cifrada por Windows para tu usuario. Al desactivar esta opción se borra.\n• StremioRPC ahora se inicia con Windows y sigue activo aunque Stremio esté cerrado.",
+		mDevicesOn:          "StremioRPC ahora también muestra lo que ves en otros dispositivos con la misma cuenta de Stremio (móvil, TV), mientras Stremio esté abierto en este PC con tu cuenta.\n\nPara mostrarlos también con Stremio cerrado, activa la opción justo debajo de esta en el menú.",
+		mTrayBackground:     "… incluso con Stremio cerrado en el PC",
+		mBackgroundOn:       "StremioRPC ahora muestra los otros dispositivos incluso con Stremio cerrado en este PC.\n\n• Se inicia con Windows y queda en segundo plano.\n• Tu sesión de Stremio se guarda en este PC, cifrada por Windows para tu usuario. Al desactivar esta opción se borra.",
+		mPausedAt:           "En pausa en %s",
 		mStatusNoSession:    "Otros dispositivos: abre Stremio en este PC con tu cuenta",
 		mOnOtherDevice:      "Viendo en otro dispositivo",
 		mSkipIntro:          "Saltar intro",
@@ -565,7 +577,10 @@ var messages = map[string][numMsgs]string{
 	"fr": {
 		mTrayDevices:        "Afficher les autres appareils (mobile, TV)",
 		mTraySkip:           "Bouton « Passer l'intro » dans Stremio",
-		mDevicesOn:          "StremioRPC affiche désormais aussi ce que vous regardez sur d'autres appareils connectés au même compte Stremio (mobile, TV).\n\n• Ouvrez Stremio sur ce PC, connecté à votre compte, au moins une fois.\n• Votre session Stremio est conservée sur ce PC, chiffrée par Windows pour votre utilisateur. Désactiver cette option la supprime.\n• StremioRPC démarre désormais avec Windows et reste actif même quand Stremio est fermé.",
+		mDevicesOn:          "StremioRPC affiche désormais aussi ce que vous regardez sur d'autres appareils connectés au même compte Stremio (mobile, TV), tant que Stremio est ouvert sur ce PC avec votre compte.\n\nPour les afficher aussi quand Stremio est fermé, activez l'option juste en dessous dans le menu.",
+		mTrayBackground:     "… même quand Stremio est fermé sur le PC",
+		mBackgroundOn:       "StremioRPC affiche désormais les autres appareils même quand Stremio est fermé sur ce PC.\n\n• Il démarre avec Windows et reste en arrière-plan.\n• Votre session Stremio est conservée sur ce PC, chiffrée par Windows pour votre utilisateur. Désactiver cette option la supprime.",
+		mPausedAt:           "En pause à %s",
 		mStatusNoSession:    "Autres appareils : ouvrez Stremio sur ce PC avec votre compte",
 		mOnOtherDevice:      "Regarde sur un autre appareil",
 		mSkipIntro:          "Passer l'intro",
@@ -647,7 +662,10 @@ var messages = map[string][numMsgs]string{
 	"de": {
 		mTrayDevices:        "Andere Geräte anzeigen (Handy, TV)",
 		mTraySkip:           "Intro-überspringen-Knopf in Stremio",
-		mDevicesOn:          "StremioRPC zeigt jetzt auch, was du auf anderen Geräten mit demselben Stremio-Konto ansiehst (Handy, TV).\n\n• Öffne Stremio auf diesem PC mindestens einmal, angemeldet mit deinem Konto.\n• Deine Stremio-Sitzung wird auf diesem PC gespeichert, von Windows für deinen Benutzer verschlüsselt. Beim Ausschalten dieser Option wird sie gelöscht.\n• StremioRPC startet jetzt mit Windows und bleibt aktiv, auch wenn Stremio geschlossen ist.",
+		mDevicesOn:          "StremioRPC zeigt jetzt auch, was du auf anderen Geräten mit demselben Stremio-Konto ansiehst (Handy, TV), solange Stremio auf diesem PC mit deinem Konto geöffnet ist.\n\nUm sie auch bei geschlossenem Stremio zu zeigen, schalte die Option direkt darunter im Menü ein.",
+		mTrayBackground:     "… auch wenn Stremio auf dem PC geschlossen ist",
+		mBackgroundOn:       "StremioRPC zeigt andere Geräte jetzt auch, wenn Stremio auf diesem PC geschlossen ist.\n\n• Es startet mit Windows und bleibt im Hintergrund aktiv.\n• Deine Stremio-Sitzung wird auf diesem PC gespeichert, von Windows für deinen Benutzer verschlüsselt. Beim Ausschalten dieser Option wird sie gelöscht.",
+		mPausedAt:           "Pausiert bei %s",
 		mStatusNoSession:    "Andere Geräte: Öffne Stremio auf diesem PC mit deinem Konto",
 		mOnOtherDevice:      "Schaut auf einem anderen Gerät",
 		mSkipIntro:          "Intro überspringen",
@@ -729,7 +747,10 @@ var messages = map[string][numMsgs]string{
 	"it": {
 		mTrayDevices:        "Mostra altri dispositivi (telefono, TV)",
 		mTraySkip:           "Pulsante Salta sigla in Stremio",
-		mDevicesOn:          "StremioRPC ora mostra anche ciò che guardi su altri dispositivi con lo stesso account Stremio (telefono, TV).\n\n• Apri Stremio su questo PC, con il tuo account connesso, almeno una volta.\n• La sessione di Stremio viene salvata su questo PC, cifrata da Windows per il tuo utente. Disattivando questa opzione viene eliminata.\n• StremioRPC ora si avvia con Windows e resta attivo anche quando Stremio è chiuso.",
+		mDevicesOn:          "StremioRPC ora mostra anche ciò che guardi su altri dispositivi con lo stesso account Stremio (telefono, TV), finché Stremio è aperto su questo PC con il tuo account.\n\nPer mostrarli anche con Stremio chiuso, attiva l'opzione subito sotto questa nel menu.",
+		mTrayBackground:     "… anche con Stremio chiuso sul PC",
+		mBackgroundOn:       "StremioRPC ora mostra gli altri dispositivi anche con Stremio chiuso su questo PC.\n\n• Si avvia con Windows e resta in background.\n• La sessione di Stremio viene salvata su questo PC, cifrata da Windows per il tuo utente. Disattivando questa opzione viene eliminata.",
+		mPausedAt:           "In pausa a %s",
 		mStatusNoSession:    "Altri dispositivi: apri Stremio su questo PC con il tuo account",
 		mOnOtherDevice:      "In visione su un altro dispositivo",
 		mSkipIntro:          "Salta sigla",
@@ -811,7 +832,10 @@ var messages = map[string][numMsgs]string{
 	"ja": {
 		mTrayDevices:        "他のデバイスを表示（スマホ、TV）",
 		mTraySkip:           "Stremioに「オープニングをスキップ」ボタンを表示",
-		mDevicesOn:          "同じStremioアカウントでサインインしている他のデバイス（スマホ、TV）で視聴中の作品も表示するようになりました。\n\n• このPCで、アカウントにサインインした状態のStremioを一度は開いてください。\n• Stremioのセッションは、Windowsがあなたのユーザー用に暗号化してこのPCに保存します。このオプションをオフにすると削除されます。\n• StremioRPCはWindowsと同時に起動し、Stremioを閉じても動作し続けます。",
+		mDevicesOn:          "このPCで自分のアカウントのStremioを開いている間、同じアカウントの他のデバイス（スマホ、TV）で視聴中の作品も表示します。\n\nStremioを閉じている間も表示するには、メニューのすぐ下のオプションをオンにしてください。",
+		mTrayBackground:     "… PCでStremioを閉じている間も表示",
+		mBackgroundOn:       "このPCでStremioを閉じている間も、他のデバイスを表示するようになりました。\n\n• Windowsと同時に起動し、バックグラウンドで動作します。\n• Stremioのセッションは、Windowsがあなたのユーザー用に暗号化してこのPCに保存します。このオプションをオフにすると削除されます。",
+		mPausedAt:           "一時停止中 %s",
 		mStatusNoSession:    "他のデバイス：このPCで自分のアカウントのStremioを開いてください",
 		mOnOtherDevice:      "他のデバイスで視聴中",
 		mSkipIntro:          "オープニングをスキップ",

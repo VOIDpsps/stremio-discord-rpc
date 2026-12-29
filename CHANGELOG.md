@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- **Paused:** the card now says "Paused at 44:20 of 2:39:00" and the clock counts the time since the pause, instead of a clock that ran and jumped back every few seconds (Discord cannot stop it). `paused_timer` has two alternatives: `frozen` (still, full bar) and `clock` (the previous behaviour).
+- **Other devices no longer keeps StremioRPC in the background:** it works while Stremio is open on the PC and stores nothing. Showing them with Stremio closed is now a separate option (`other_devices_background`, off by default, also in the tray). If you used `other_devices` in 2.6.0 or 2.6.1 with Stremio closed, turn the new option on.
+
 ## [2.6.1] - 2026-12-28
 
 ### Changed

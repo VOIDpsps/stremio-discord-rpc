@@ -111,6 +111,7 @@ func TestRealtimeWithChrome(t *testing.T) {
 	cfg.TrustedHosts = []string{strings.TrimPrefix(page.URL, "http://")} // mock UI is on 127.0.0.1:<port>
 	cfg.PollInterval = 60                                                // only real-time events can explain fast updates
 	cfg.TrayIcon = false
+	cfg.PausedTimer = "clock"
 	app := NewApp(cfg, filepath.Join(dir, "config.json"))
 	stop := make(chan struct{})
 	done := make(chan struct{})

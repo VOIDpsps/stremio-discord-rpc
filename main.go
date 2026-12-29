@@ -17,7 +17,7 @@ import (
 const appName = "StremioRPC"
 
 var (
-	version = "2.6.1"
+	version = "2.6.2"
 	debugOn atomic.Bool // read by several goroutines (CDP, diagnostics)
 	logPath string      // the log file actually in use (tray "Abrir log")
 	logger  = log.New(os.Stderr, "", log.LstdFlags)
@@ -254,17 +254,18 @@ func runIn(cfg *Config, cfgPath string) {
 
 	// The mode is fixed for this process: config edits apply to the next
 	// session's settings but never switch the lifecycle mid-run. Only
-	// other_devices does: while it is on, StremioRPC outlives Stremio.
+	// other_devices_background does: with it, StremioRPC outlives Stremio.
 	mode := cfg.RunMode
-	reload := func() {
+	reload := func() (ok bool) {
 		// Re-read the config each session so edits apply on the next open.
 		if c, err := loadConfig(cfgPath); err == nil {
-			cfg = &c
+			cfg, ok = &c, true
 		} else {
 			logf("config.json inválido (%v) — mantendo a configuração anterior", err)
 		}
 		debugOn.Store(cfg.Debug || debugOn.Load())
 		setUILang(cfg.Language)
+		return ok
 	}
 
 	// "auto": idle until Stremio opens, active while it is open, idle
@@ -281,13 +282,14 @@ func runIn(cfg *Config, cfgPath string) {
 		}
 	}
 	for {
-		if cfg.OtherDevices {
+		if cfg.background() {
 			// --from-launch forces the mode in memory only: what this
 			// session saves must start from the file.
-			reload()
-			syncOtherDevices(cfg)
+			if reload() {
+				syncOtherDevices(cfg)
+			}
 		}
-		if mode == "always" || cfg.OtherDevices {
+		if mode == "always" || cfg.background() {
 			quit, restart := runSession(cfg, cfgPath, stop, nil)
 			if quit || !restart {
 				return
@@ -302,8 +304,10 @@ func runIn(cfg *Config, cfgPath string) {
 			}
 			return
 		}
-		reload()
-		if cfg.OtherDevices {
+		if reload() {
+			syncOtherDevices(cfg) // e.g. after turning it off in config.json
+		}
+		if cfg.background() {
 			continue
 		}
 		logf("Stremio aberto (pid %d) — ativando", pid)

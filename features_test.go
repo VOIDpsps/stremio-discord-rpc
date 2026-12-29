@@ -186,6 +186,7 @@ func TestGenericEpisodeName(t *testing.T) {
 // (a start kept within the 8 s tolerance would run ahead of the video).
 func TestPauseReanchorsImmediately(t *testing.T) {
 	cfg := defaultConfig()
+	cfg.PausedTimer = "clock"
 	tr := NewTracker()
 	t0 := time.Now()
 	s := playing("tt0903747", "tt0903747:2:3")
