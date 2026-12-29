@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.6.2] - 2026-12-28
+
 ### Changed
 - **Paused:** the card now says "Paused at 44:20 of 2:39:00" and the clock counts the time since the pause, instead of a clock that ran and jumped back every few seconds (Discord cannot stop it). `paused_timer` has two alternatives: `frozen` (still, full bar) and `clock` (the previous behaviour).
 - **Other devices no longer keeps StremioRPC in the background:** it works while Stremio is open on the PC and stores nothing. Showing them with Stremio closed is now a separate option (`other_devices_background`, off by default, also in the tray). If you used `other_devices` in 2.6.0 or 2.6.1 with Stremio closed, turn the new option on.
@@ -139,7 +141,8 @@ Security audit with automated attack tests (see the Security section of the READ
 
 Complete Go rewrite of StremioDiscordRichPresence 0.0.8 (C++/DLL), now for Stremio 5.
 
-[Unreleased]: https://github.com/VOIDpsps/stremio-discord-rpc/compare/v2.6.1...HEAD
+[Unreleased]: https://github.com/VOIDpsps/stremio-discord-rpc/compare/v2.6.2...HEAD
+[2.6.2]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.6.2
 [2.6.1]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.6.1
 [2.6.0]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.6.0
 [2.5.1]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.5.1
