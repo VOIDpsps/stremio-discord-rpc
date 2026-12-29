@@ -200,6 +200,10 @@ Os scripts `install.bat`, `uninstall.bat` e `update.bat` ficam em `scripts/` e v
 
 **Publicar uma versão:** atualize `CHANGELOG.md` e `version` em `main.go` e faça o commit na `main`. No GitHub, em *Releases → Draft a new release*, crie a tag `vX.Y.Z` na `main` e clique em *Publish release*. O GitHub Actions confere se a tag bate com o código e o CHANGELOG, testa, compila e anexa à release o `.zip`, o `.exe`, o `SHA256SUMS.txt` e o atestado de origem, com as notas tiradas do CHANGELOG.
 
+## Assinatura de código e privacidade
+
+Assinatura de código gratuita fornecida pela [SignPath.io](https://about.signpath.io), com certificado da [SignPath Foundation](https://signpath.org) (inscrição em andamento: as versões atuais ainda não são assinadas). Veja a [política de assinatura](CODE_SIGNING.md) e a [política de privacidade](PRIVACY.md), em inglês.
+
 ## Contribuir e reportar falhas
 
 - Bugs e ideias: abra uma [issue](https://github.com/VOIDpsps/stremio-discord-rpc/issues). Anexe a saída do `--diagnose` e o trecho relevante do `stremio-rpc.log` (confira antes se não há nada pessoal).

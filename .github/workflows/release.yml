@@ -120,6 +120,7 @@ jobs:
             on && /^## \[/ {exit}
             on {print}' CHANGELOG.md > notes.md
           printf '\n---\nVerify the download: `sha256sum` against SHA256SUMS.txt, or `gh attestation verify StremioRPC.exe --repo %s`.\n' "$GITHUB_REPOSITORY" >> notes.md
+          printf '\nCode signing: free code signing by SignPath.io, certificate by SignPath Foundation (see [CODE_SIGNING.md](https://github.com/%s/blob/main/CODE_SIGNING.md) for the current status).\n' "$GITHUB_REPOSITORY" >> notes.md
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "StremioRPC $TAG" --notes-file notes.md
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
             StremioRPC-*.zip StremioRPC.exe SHA256SUMS.txt
