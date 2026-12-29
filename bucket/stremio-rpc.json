@@ -1,5 +1,5 @@
 {
-    "version": "2.6.0",
+    "version": "2.6.1",
     "description": "Discord Rich Presence for Stremio 5: shows what you're watching in real time.",
     "homepage": "https://github.com/VOIDpsps/stremio-discord-rpc",
     "license": "GPL-3.0-only",
@@ -9,9 +9,9 @@
     ],
     "architecture": {
         "64bit": {
-            "url": "https://github.com/VOIDpsps/stremio-discord-rpc/releases/download/v2.6.0/StremioRPC-v2.6.0-windows-x64.zip",
-            "hash": "597b3594150808f90c837f750b57be2eb313c0d7a7bcb6ccd8d866086be6f3d5",
-            "extract_dir": "StremioRPC-v2.6.0-windows-x64"
+            "url": "https://github.com/VOIDpsps/stremio-discord-rpc/releases/download/v2.6.1/StremioRPC-v2.6.1-windows-x64.zip",
+            "hash": "79c60ac066a7842d6b48f6353358017c629a64fd96956e61b06a3cb3a2db7523",
+            "extract_dir": "StremioRPC-v2.6.1-windows-x64"
         }
     },
     "bin": "StremioRPC.exe",
