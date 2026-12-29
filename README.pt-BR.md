@@ -123,8 +123,8 @@ Ligue **Mostrar outros aparelhos (celular, TV)** na bandeja para mostrar também
 
 - Abra o Stremio neste PC, com a conta conectada, uma vez. A sessão do Stremio fica guardada em `%LOCALAPPDATA%\StremioRPC\session.bin`, criptografada pelo Windows para o seu usuário. Desligar a opção (ou sair da conta no Stremio do PC) apaga a sessão.
 - O PC precisa estar ligado, com o Discord aberto. O StremioRPC passa a iniciar com o Windows e fica ativo, em qualquer `run_mode`.
-- Ele segue a posição que o Stremio sincroniza com a conta: o card costuma aparecer em até meio minuto e some cerca de 10 segundos depois de você pausar ou sair.
-- Limites: o Stremio sincroniza pausa, retomada e saída da mesma forma, então o card some durante a pausa e pode levar até 3 minutos para voltar depois dela. O player deste PC sempre tem prioridade.
+- Ele segue a posição que o Stremio sincroniza com a conta: o card costuma aparecer em até meio minuto depois de abrir o Stremio e dar play, e some cerca de 10 segundos depois de você pausar ou sair.
+- Limites: o Stremio sincroniza a cada 3 minutos durante a reprodução e quando o vídeo para, mas não quando ele retoma. Por isso o card some durante a pausa e pode levar até 3 minutos para voltar. Quando o vídeo para nos primeiros 90 segundos, provavelmente está carregando: o card fica e some em cerca de 3 minutos se a reprodução não continuou. Começar um segundo título logo depois de outro também pode levar até 3 minutos para aparecer. O player deste PC sempre tem prioridade.
 
 ## Botão de pular
 

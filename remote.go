@@ -19,18 +19,24 @@ import (
 //
 //   - while playing, every 3 minutes, right after setting last_watched to
 //     "now" — so the item's _mtime and last_watched are practically equal;
-//   - on pause, on resume and when leaving the player, with last_watched
-//     still holding the time of the last clock update (≈1-3 s older);
+//   - when the video stops — paused, left, or waiting for data — with
+//     last_watched still holding the time of the last clock update (≈1-3 s
+//     older). Resuming pushes nothing: the item did not change;
 //   - when a title is opened, with last_watched from the previous time.
 //
-// So a push with _mtime ≈ last_watched proves the video is playing. Any
-// other push of that item means "stopped, or maybe just resumed": those
-// cannot be told apart, and the card is hidden until the next proof rather
-// than claiming that someone is watching when they may have left.
+// So a push with _mtime ≈ last_watched proves the video is playing, and any
+// other push of that item says that it stopped, not why nor for how long.
+// Right after the start it is most likely loading: the card stays until the
+// next 3-minute push is due and goes away only if that one does not come.
+// Later on it is taken as a pause or an exit and the card is hidden until
+// the next proof.
 const (
 	remoteFreshLag = 100 * time.Millisecond
 	remoteSyncGap  = 180 * time.Second // PUSH_TO_LIBRARY_EVERY in stremio-core
 	remoteExpiry   = remoteSyncGap + 40*time.Second
+
+	remoteStartup   = 90 * time.Second // stops this early are treated as loading
+	remoteTickSlack = 25 * time.Second
 
 	remotePollActive = 10 * time.Second // something is playing
 	remotePollRecent = 15 * time.Second // the library changed recently
@@ -96,7 +102,9 @@ type Remote struct {
 	playing *libraryItem
 	since   time.Time // when this item was first seen playing
 	posAt   time.Time // playback position == TimeOffset at this moment
+	tickAt  time.Time // last proof that it was playing
 	expires time.Time
+	loading bool // stopped right after the start; kept until expires
 
 	localBusy bool   // the player of this PC is open: it has priority
 	localID   string // title last played on this PC
@@ -169,7 +177,7 @@ func (r *Remote) interval(now time.Time, err error) time.Duration {
 	switch {
 	case err != nil:
 		return remotePollError
-	case r.playing != nil:
+	case r.playing != nil && now.Before(r.expires):
 		return remotePollActive
 	case now.Sub(r.changed) < remoteRecent:
 		return remotePollRecent
@@ -319,7 +327,17 @@ func (r *Remote) apply(key string, mtimes map[string]string, items []libraryItem
 	for i := range items {
 		it := &items[i]
 		if !it.playingNow() {
-			if r.playing != nil && r.playing.ID == it.ID {
+			switch {
+			case r.playing == nil:
+			case r.playing.ID != it.ID:
+				if r.loading { // moved on to something else: it was not loading
+					r.playing, changed = nil, true
+				}
+			case r.playing.State.VideoID == it.State.VideoID && it.State.TimeOffset > 1 && now.Sub(r.since) < remoteStartup:
+				r.playing, r.posAt, changed = it, now, true
+				r.loading, r.expires = true, r.tickAt.Add(remoteSyncGap+remoteTickSlack)
+				logf("outro aparelho: reprodução parou logo no início (carregando?) — aguardando a próxima sincronização")
+			default:
 				r.playing, changed = nil, true
 				logf("outro aparelho: reprodução pausada ou encerrada")
 			}
@@ -340,7 +358,8 @@ func (r *Remote) apply(key string, mtimes map[string]string, items []libraryItem
 			r.since = now
 			logf("outro aparelho: reprodução detectada")
 		}
-		r.playing, r.posAt, r.expires, changed = it, now.Add(-age), now.Add(remoteExpiry-age), true
+		r.tickAt, r.loading = now.Add(-age), false
+		r.playing, r.posAt, r.expires, changed = it, r.tickAt, r.tickAt.Add(remoteExpiry), true
 	}
 	return changed
 }

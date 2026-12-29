@@ -123,8 +123,8 @@ Turn on **Show other devices (phone, TV)** in the tray to also show what you wat
 
 - Open Stremio on this PC, signed in, once. Your Stremio session is then stored in `%LOCALAPPDATA%\StremioRPC\session.bin`, encrypted by Windows for your user. Turning the option off (or signing out in Stremio on the PC) deletes it.
 - The PC must be on, with Discord open. StremioRPC starts with Windows and stays active, in every `run_mode`.
-- It follows the position that Stremio syncs with your account: the card usually appears within half a minute and disappears about 10 seconds after you pause or leave.
-- Limits: Stremio syncs a pause, a resume and an exit in the same way, so the card is hidden while paused and can take up to 3 minutes to come back after a pause. The player on this PC always has priority.
+- It follows the position that Stremio syncs with your account: the card usually appears within half a minute of opening Stremio and playing something, and disappears about 10 seconds after you pause or leave.
+- Limits: Stremio syncs every 3 minutes while playing and when the video stops, but not when it resumes. So the card is hidden while paused and can take up to 3 minutes to come back. When the video stops in the first 90 seconds, it is probably loading: the card stays, and goes away within about 3 minutes if playback did not go on. Starting a second title right after another can also take up to 3 minutes to show. The player on this PC always has priority.
 
 ## Skip button
 

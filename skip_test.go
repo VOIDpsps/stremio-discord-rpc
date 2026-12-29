@@ -110,6 +110,7 @@ func TestSkipButtonWithChrome(t *testing.T) {
 document.addEventListener('click', () => pageClicks++); document.addEventListener('mousedown', () => pageClicks++);
 window.chrome = window.chrome || {}; window.chrome.webview = { postMessage: (m) => posted.push(m) };
 window.mock = { own: null, `, 1)
+	mock = strings.Replace(mock, "playing: true", "playing: false", 1) // resumed: saved position known, video still loading
 	mock = strings.Replace(mock, "libraryItem: {", "introOutro: mock.own, libraryItem: {", 1)
 	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -162,6 +163,12 @@ window.mock = { own: null, `, 1)
 	defer func() { close(stop); <-done }()
 
 	const btn = "[...document.querySelectorAll('button')].map((b) => b.textContent).join()"
+	until("segments delivered", "typeof __srpc.setSkip", "function")
+	time.Sleep(4 * time.Second)
+	if got := eval(btn); got != "" {
+		t.Fatalf("button shown while the video is still loading: %q", got)
+	}
+	eval("mock.playing = true")
 	until("button", btn, "Pular abertura")
 	// A real mouse click, at the button's position.
 	var pos struct{ X, Y float64 }
@@ -173,10 +180,16 @@ window.mock = { own: null, `, 1)
 			t.Fatal(err)
 		}
 	}
-	until("seek message", "posted.join()", `{"id":0,"type":6,"args":["mpv-set-prop",["time-pos",331.126]]}`)
+	until("seek message", "posted[0]", `{"id":0,"type":6,"args":["mpv-set-prop",["time-pos",331.126]]}`)
 	until("click kept from the player", "pageClicks", "0")
-	time.Sleep(2500 * time.Millisecond) // the mock did not really seek: still inside the intro
+	// The player dropped that seek: the clock goes on inside the intro.
+	until("seek sent again", "posted.length >= 2 && posted[1] === posted[0]", "true")
 	until("hidden after use", btn, "")
+	eval("mock.time = 331200, posted.length = 0")
+	time.Sleep(4 * time.Second)
+	if got := eval("posted.length"); got != "0" {
+		t.Fatalf("still seeking after it landed: %s", got)
+	}
 
 	eval("mock.time = 2750000")
 	until("credits", btn, "Pular créditos")

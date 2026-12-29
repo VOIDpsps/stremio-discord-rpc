@@ -130,10 +130,11 @@ func TestRemoteRealPhoneSequence(t *testing.T) {
 	if s = pollAt(t, r, at("23:51:27.086")); s == nil {
 		t.Fatal("resume not shown")
 	}
-	// Left the player.
+	// Left the player 62 s after resuming: same as loading, so it stays until
+	// another title is opened (below) or the next push is overdue.
 	f.push(film, "movie", film, at("23:52:25.944"), 1745*time.Millisecond, 2642735, fdur)
-	if s = pollAt(t, r, at("23:52:26.911")); s != nil {
-		t.Fatalf("left but shown: %+v", s)
+	if s = pollAt(t, r, at("23:52:26.911")); s == nil {
+		t.Fatal("early stop: must wait")
 	}
 	// Another title opened (last watched 8 days before): not proof yet.
 	const show = "tt0804484"
@@ -146,8 +147,60 @@ func TestRemoteRealPhoneSequence(t *testing.T) {
 		t.Fatalf("new title: %+v", s)
 	}
 	f.push(show, "series", show+":3:4", at("23:55:13.725"), 3003*time.Millisecond, 53382, 2915204)
-	if s = pollAt(t, r, at("23:55:16.936")); s != nil {
+	// Only 50 s after the start: may be loading, so it stays until the next
+	// push (23:57:24) is overdue.
+	if s = pollAt(t, r, at("23:55:16.936")); s == nil {
+		t.Fatal("early stop: must wait for the next push")
+	}
+	if s, _ = r.Current(at("23:57:50.000")); s != nil {
 		t.Fatalf("stopped but shown: %+v", s)
+	}
+}
+
+// Reported on 2026-12-28: a stream that starts, waits for data and goes on.
+// The phone says nothing when it resumes.
+func TestRemoteLoadingAtStart(t *testing.T) {
+	logger.SetOutput(io.Discard)
+	start := time.Now()
+	at := func(sec int) time.Time { return start.Add(time.Duration(sec) * time.Second) }
+	setup := func() (*fakeAPI, *Remote) {
+		f := newFakeAPI(t)
+		r := newTestRemote(f)
+		pollAt(t, r, at(-20))
+		f.push("tt1", "movie", "tt1", at(0), 0, 60000, 7200000)
+		if pollAt(t, r, at(2)) == nil {
+			t.Fatal("start not shown")
+		}
+		f.push("tt1", "movie", "tt1", at(9), 2*time.Second, 67000, 7200000)
+		if s := pollAt(t, r, at(12)); s == nil || s.Time != 67000 {
+			t.Fatalf("loading: the card must stay: %+v", s)
+		}
+		return f, r
+	}
+
+	f, r := setup()
+	if s, _ := r.Current(at(170)); s == nil {
+		t.Fatal("hidden before the next push was due")
+	}
+	f.push("tt1", "movie", "tt1", at(181), 0, 210000, 7200000) // it did go on
+	if s := pollAt(t, r, at(185)); s == nil || s.Time != 214000 {
+		t.Fatalf("not re-anchored: %+v", s)
+	}
+	f.push("tt1", "movie", "tt1", at(240), 2*time.Second, 267000, 7200000) // a later stop is a pause or an exit
+	if s := pollAt(t, r, at(245)); s != nil {
+		t.Fatalf("later stop still shown: %+v", s)
+	}
+
+	// The user had left instead: gone once the push does not come.
+	_, r = setup()
+	if s, _ := r.Current(at(206)); s != nil {
+		t.Fatal("shown although no push came")
+	}
+	// Or opened something else: gone at once.
+	f, r = setup()
+	f.push("tt2", "series", "tt2:1:1", at(30), 24*time.Hour, 1, 0)
+	if s := pollAt(t, r, at(32)); s != nil {
+		t.Fatalf("moved on but still shown: %+v", s)
 	}
 }
 
@@ -344,6 +397,9 @@ func TestOtherDeviceCardWithStremioClosed(t *testing.T) {
 			t.Fatalf("status: %+v", app.Status())
 		}
 	}
+	app.remote.mu.Lock()
+	app.remote.since = time.Now().Add(-10 * time.Minute) // well past the start
+	app.remote.mu.Unlock()
 	f.push("tt1", "movie", "tt1", time.Now(), 2*time.Second, 612000, 7200000)
 	app.remote.wake <- struct{}{}
 	for end := time.Now().Add(5 * time.Second); app.Status().OtherDevice; time.Sleep(20 * time.Millisecond) {

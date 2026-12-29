@@ -3,7 +3,7 @@
 // __stremioRPC binding only when something visible changes: route, video,
 // play/pause or a seek (> 5 s jump). That turns polling into instant updates.
 (() => {
-  const VERSION = 6;
+  const VERSION = 7;
   // Replaced by the app with config.trusted_hosts. The hook does nothing on
   // pages that are not Stremio's UI (it is registered for every document).
   const TRUSTED = /*TRUSTED*/[];
@@ -46,6 +46,26 @@
     return w && typeof w.postMessage === 'function' ? w : null;
   };
   let skip = null, skipRaw = '', skipSeg = null, skipSince = 0, skipBtn = null;
+  // While a resumed video is still loading, the core already reports the
+  // saved position, but the player drops any seek. The button waits for the
+  // clock to really run, and a seek that did not land is sent again.
+  let runVid = '', runLast = null, running = false, seek = null;
+  const sendSeek = () => {
+    const w = shell();
+    if (w) w.postMessage(JSON.stringify({ id: 0, type: 6, args: ['mpv-set-prop', ['time-pos', seek.target / 1000]] }));
+    seek.at = Date.now(); seek.tries++;
+  };
+  const trackClock = (vid, t, now) => {
+    if (vid !== runVid) { runVid = vid; runLast = null; running = false; seek = null; }
+    const step = runLast === null ? 0 : t - runLast;
+    runLast = t;
+    const ran = step > 0 && step < 5000;
+    if (ran) running = true;
+    if (!seek) return;
+    if (t >= seek.target - 1500 || t < seek.from - 1500) seek = null; // arrived, or the user went back
+    else if (ran && now - seek.at >= 2500) { if (seek.tries < 4) sendSeek(); else seek = null; }
+  };
+  const resetClock = () => { runVid = ''; runLast = null; running = false; seek = null; };
   const hideSkip = () => { if (skipBtn) { skipBtn.remove(); skipBtn = null; } };
   S.setSkip = (data) => {
     const raw = JSON.stringify(data);
@@ -66,8 +86,8 @@
     }
     b.addEventListener('click', (e) => {
       e.stopPropagation();
-      const w = shell();
-      if (w) w.postMessage(JSON.stringify({ id: 0, type: 6, args: ['mpv-set-prop', ['time-pos', targetMs / 1000]] }));
+      seek = { target: targetMs, from: runLast || 0, at: 0, tries: 0 };
+      sendSeek();
       skipSince = -Infinity; // used: stay hidden until this segment is left
       hideSkip();
     });
@@ -75,8 +95,9 @@
     skipBtn = b;
   };
   const updateSkip = (p, vid, t, duration, now) => {
+    trackClock(vid, t, now);
     const own = p.introOutro; // Stremio's own data: its button has priority
-    if (!skip || skip.video !== vid || !shell() || (own && (own.intro || own.outro))) { hideSkip(); return; }
+    if (!skip || skip.video !== vid || !running || !shell() || (own && (own.intro || own.outro))) { hideSkip(); return; }
     const end = (s) => s.end || duration;
     const seg = skip.segs.find((s) => t >= s.start && t < end(s) - 2000) || null;
     if (seg !== skipSeg) { skipSeg = seg; skipSince = now; hideSkip(); }
@@ -85,7 +106,7 @@
   };
 
   window.addEventListener('hashchange', () => {
-    hideSkip();
+    hideSkip(); resetClock();
     S.lastTime = null; S.paused = null; S.sig = '';
     ping('route');
   });
@@ -93,7 +114,7 @@
   let busy = false;
   S.timer = setInterval(async () => {
     if (busy) return;
-    if (route() !== 'player') { S.paused = null; S.lastTime = null; hideSkip(); return; }
+    if (route() !== 'player') { S.paused = null; S.lastTime = null; hideSkip(); resetClock(); return; }
     const a = api();
     if (!a) return;
     busy = true;
@@ -118,7 +139,7 @@
       S.paused = paused;
       const sig = vid + '|' + paused + '|' + S.seeks;
       if (sig !== S.sig) { S.sig = sig; ping('player'); }
-      if (skip) updateSkip(p, vid, t, Number(st.duration) || 0, now);
+      updateSkip(p, vid, t, Number(st.duration) || 0, now);
       S.lastError = '';
     } catch (e) {
       S.lastError = String((e && e.message) || e).slice(0, 200); // surfaced by collect.js
