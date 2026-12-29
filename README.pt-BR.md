@@ -12,6 +12,8 @@ e links clicáveis, com atualização **em tempo real**.
 
 <sub>Assistindo (barra de tempo), pausado (o relógio mostra a posição do vídeo) e navegando no menu (tempo no menu: desde que o Stremio abriu ou desde que você saiu do player).</sub>
 
+**Extras opcionais:** mostrar o que você assiste no [celular ou na TV](#outros-aparelhos) e um [botão de pular abertura](#botão-de-pular) dentro do Stremio.
+
 Reescrita completa do *StremioDiscordRichPresence* 0.0.8 (Loukious, GPL-3.0).
 
 **Idiomas:** português, English, español, français, Deutsch, italiano e 日本語, no card do Discord, na bandeja, nos avisos e no diagnóstico. O idioma segue o do Windows e pode ser trocado pela bandeja. · [Read in English](README.md)

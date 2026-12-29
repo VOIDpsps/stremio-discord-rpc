@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-28
+
 ### Added
 - **Other devices** (`other_devices`, off by default): shows what you watch on a phone or TV signed in to the same Stremio account, with title, episode and progress, even with Stremio closed on the PC. The session is stored encrypted by Windows (DPAPI) and deleted when the option is turned off. While it is on, StremioRPC starts with Windows and stays active.
 - **Skip button** (`skip_button`, off by default): skip intro, recap and credits inside Stremio, with times from TheIntroDB (series) and AniSkip (anime). Gives way to Stremio's own button when it has data.
@@ -128,7 +130,8 @@ Security audit with automated attack tests (see the Security section of the READ
 
 Complete Go rewrite of StremioDiscordRichPresence 0.0.8 (C++/DLL), now for Stremio 5.
 
-[Unreleased]: https://github.com/VOIDpsps/stremio-discord-rpc/compare/v2.5.1...HEAD
+[Unreleased]: https://github.com/VOIDpsps/stremio-discord-rpc/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.6.0
 [2.5.1]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.5.1
 [2.5.0]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.5.0
 [2.4.0]: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.4.0

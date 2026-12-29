@@ -12,6 +12,8 @@ and clickable links, updated **in real time**.
 
 <sub>Watching (progress bar), paused (the clock shows the playback position) and browsing the menu (time in the menu: since Stremio opened, or since you left the player). Shown here in Portuguese; the card follows your language.</sub>
 
+**Optional extras:** show what you watch on your [phone or TV](#other-devices), and a [skip intro button](#skip-button) inside Stremio.
+
 A complete rewrite of *StremioDiscordRichPresence* 0.0.8 (Loukious, GPL-3.0).
 
 **Languages:** English, Português, Español, Français, Deutsch, Italiano and 日本語, on the Discord card, in the tray, in notices and in the diagnostics. It follows the Windows display language and can be changed from the tray. · [Leia em português](README.pt-BR.md)
