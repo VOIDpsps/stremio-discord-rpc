@@ -41,5 +41,5 @@ jobs:
           if (-not $pkg) { throw "StremioRPC.exe not installed" }
           $pkg.FullName
           Get-ChildItem "$env:LOCALAPPDATA/Microsoft/WinGet/Links", "$env:ProgramFiles/WinGet/Links" -ErrorAction SilentlyContinue | Select-Object FullName, Target
-          winget uninstall --manifest $dir --disable-interactivity
+          winget uninstall --manifest $dir --accept-source-agreements --disable-interactivity
           if ($LASTEXITCODE) { throw "uninstall: $LASTEXITCODE" }
