@@ -26,8 +26,7 @@ jobs:
       - name: Update winget
         run: |
           winget --version
-          Install-PackageProvider -Name NuGet -Force | Out-Null
-          Install-Module Microsoft.WinGet.Client -Force -Repository PSGallery
+          Install-Module Microsoft.WinGet.Client -Force -Repository PSGallery -Scope CurrentUser
           Repair-WinGetPackageManager -Latest -Force
           winget --version
       - name: Validate, install, run and uninstall
