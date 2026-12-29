@@ -90,6 +90,8 @@ Edite e use **Recarregar configurações** na bandeja. Não precisa reiniciar, c
 | `poll_interval` | `5` | Leitura de segurança, em segundos (1–60) |
 | `tray_icon` | `true` | Ícone na bandeja |
 | `show_in_menu` | `true` | Mostra "Navegando no catálogo" / "Vendo detalhes" |
+| `other_devices` | `false` | Mostra também o que você assiste em outros aparelhos (veja [Outros aparelhos](#outros-aparelhos)). Também na bandeja |
+| `skip_button` | `false` | Botão de pular abertura / recapitulação / créditos dentro do Stremio (veja [Botão de pular](#botão-de-pular)). Também na bandeja |
 | `show_when_paused` | `true` | `false` esconde enquanto pausado |
 | `clear_paused_after_min` | `0` | Some depois de N min pausado (0 = nunca) |
 | `clear_menu_after_min` | `0` | Some depois de N min no menu (0 = nunca) |
@@ -114,6 +116,23 @@ Edite e use **Recarregar configurações** na bandeja. Não precisa reiniciar, c
 | `debug` | `false` | Log detalhado |
 
 **Chave do TMDB (opcional):** crie uma conta em themoviedb.org, vá em *Configurações → API* e copie a chave v3 ou o token de leitura v4.
+
+## Outros aparelhos
+
+Ligue **Mostrar outros aparelhos (celular, TV)** na bandeja para mostrar também o que você assiste no Stremio de qualquer aparelho com a mesma conta, mesmo com o Stremio fechado no PC.
+
+- Abra o Stremio neste PC, com a conta conectada, uma vez. A sessão do Stremio fica guardada em `%LOCALAPPDATA%\StremioRPC\session.bin`, criptografada pelo Windows para o seu usuário. Desligar a opção (ou sair da conta no Stremio do PC) apaga a sessão.
+- O PC precisa estar ligado, com o Discord aberto. O StremioRPC passa a iniciar com o Windows e fica ativo, em qualquer `run_mode`.
+- Ele segue a posição que o Stremio sincroniza com a conta: o card costuma aparecer em até meio minuto e some cerca de 10 segundos depois de você pausar ou sair.
+- Limites: o Stremio sincroniza pausa, retomada e saída da mesma forma, então o card some durante a pausa e pode levar até 3 minutos para voltar depois dela. O player deste PC sempre tem prioridade.
+
+## Botão de pular
+
+Ligue **Botão de pular abertura no Stremio** na bandeja. Durante abertura, recapitulação ou créditos, um botão aparece por 15 segundos no player do Stremio deste PC.
+
+- Os tempos vêm do [TheIntroDB](https://theintrodb.org) (séries) e do [AniSkip](https://api.aniskip.com/api-docs) (animes de catálogos Kitsu ou MyAnimeList), preenchidos pelas comunidades deles: nem todo episódio está lá. Esses serviços recebem o ID do título e o número do episódio.
+- Quando o próprio Stremio tem dados para o episódio, o botão dele é usado.
+- Precisa de `realtime` ligado.
 
 ## Solução de problemas
 
@@ -145,6 +164,8 @@ A versão 2.1.1 passou por uma auditoria, revista novamente antes da 2.3.0, com 
 | Addon com link malicioso | IDs validados (`tt` + dígitos, anime numérico); imagens só `https://`; links sempre para IMDb/Kitsu/MAL/AniList/Stremio |
 | Injeção de template (`{name}` dentro de um título) | Substituição em passada única |
 | Respostas gigantes (memória) | Limites: lista de páginas 1 MB, mensagens 8 MB, Cinemeta 16 MB, TMDB 1 MB, Discord 1 MB |
+| Sessão do Stremio (só com `other_devices`) | Criptografada com DPAPI para o seu usuário do Windows, enviada só a `api.strem.io` por HTTPS sem seguir redirecionamentos, nunca gravada em log; apagada ao desligar a opção, ao sair da conta, se o Stremio a recusar e pelo `uninstall.bat` |
+| Tempos de pular errados ou maliciosos | Só números são usados, conferidos com a duração do vídeo; o botão só muda a posição da reprodução, e só quando você clica |
 | Chave do TMDB em log | Mascarada (`api_key=***`) em qualquer erro |
 | Pipe falso do Discord se passando por ele (impersonation) | Pipe aberto com `SECURITY_IDENTIFICATION`; dono do pipe registrado no log; modo estrito opcional |
 | Escalada via UAC | O app **nunca** roda como administrador. O passo elevado só grava o registro e sai; um processo elevado não grava nenhum arquivo na pasta. Se você abrir o app como admin, ele se recusa a rodar |
@@ -155,7 +176,7 @@ A versão 2.1.1 passou por uma auditoria, revista novamente antes da 2.3.0, com 
   Ela só escuta em `127.0.0.1` (a rede não alcança), e o Chromium bloqueia conexões vindas de sites no navegador (checagem de Origin e Host).
   Em PC compartilhado, prefira o `--launch` a deixar o registro instalado, e use `uninstall.bat` quando não quiser o RPC.
 - **Outro programa se passando pelo Discord:** por padrão, qualquer programa da sua conta que crie o pipe `discord-ipc-0` antes do Discord recebe o que você está assistindo (o dono do pipe fica registrado no log). Com `"strict_discord_pipe": true` o app só conversa com os executáveis conhecidos (Discord, PTB, Canary, Development, Vesktop e Legcord); outros clientes, como o arRPC, deixam de funcionar.
-- **Malware já rodando na sua conta:** consegue ler os arquivos do Stremio de qualquer forma, com ou sem este app.
+- **Malware já rodando na sua conta:** consegue ler os arquivos do Stremio de qualquer forma, com ou sem este app. Isso inclui a sessão guardada por `other_devices`, que o Windows descriptografa para qualquer programa do seu usuário.
 - **Executável não assinado:** o Windows SmartScreen pode avisar. Confira o hash no `SHA256SUMS.txt` da release, verifique o atestado de origem (o `.exe` é compilado pelo GitHub Actions a partir deste código) ou compile você mesmo.
 
 ## Compilar

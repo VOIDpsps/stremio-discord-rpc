@@ -19,6 +19,7 @@ StremioRPC does not transfer any information to networked systems unless the use
 - Discord (local IPC only) to show the Rich Presence;
 - Cinemeta (`v3-cinemeta.strem.io`) for titles and posters;
 - TMDB, only if the user adds an API key;
-- the Stremio API with the user's own session, only if the user turns on presence from other devices.
+- the Stremio API with the user's own session, only if the user turns on presence from other devices;
+- TheIntroDB, AniSkip and Kitsu (title ID and episode number), only if the user turns on the skip button.
 
 No analytics or telemetry are collected.

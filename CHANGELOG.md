@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **Other devices** (`other_devices`, off by default): shows what you watch on a phone or TV signed in to the same Stremio account, with title, episode and progress, even with Stremio closed on the PC. The session is stored encrypted by Windows (DPAPI) and deleted when the option is turned off. While it is on, StremioRPC starts with Windows and stays active.
+- **Skip button** (`skip_button`, off by default): skip intro, recap and credits inside Stremio, with times from TheIntroDB (series) and AniSkip (anime). Gives way to Stremio's own button when it has data.
 - **Scoop:** `scoop bucket add stremio-rpc https://github.com/VOIDpsps/stremio-discord-rpc`, then `scoop install stremio-rpc`. The Release workflow updates the bucket on every release.
 - **winget** manifests (`VOIDpsps.StremioRPC`) and a job that opens the winget-pkgs pull request on each release once enabled.
 - Release workflow ready for free code signing through the SignPath Foundation (`CODE_SIGNING.md`); it turns on when the SignPath settings are added.

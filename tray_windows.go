@@ -81,6 +81,8 @@ const (
 	menuOpenLog
 	menuDiagnose
 	menuQuit
+	menuDevices
+	menuSkip
 	menuLang = 1000 // menuLang+0 = automatic, menuLang+1+i = supportedLangs[i]
 )
 
@@ -308,6 +310,9 @@ func (t *Tray) showMenu() {
 	}
 	add(mfString|check(st.Privacy), menuPrivacy, T(mTrayPrivacy))
 	add(mfString|check(st.ShowInMenu), menuShowMenu, T(mTrayShowInMenu))
+	cfg := t.app.Config()
+	add(mfString|check(cfg.OtherDevices), menuDevices, T(mTrayDevices))
+	add(mfString|check(cfg.SkipButton), menuSkip, T(mTraySkip))
 
 	// Language submenu: automatic + each language in its own name.
 	sub, _, _ := procCreatePopupMenu.Call() // owned by m once appended
@@ -343,6 +348,10 @@ func (t *Tray) showMenu() {
 		t.app.Send(cmdTogglePrivacy)
 	case menuShowMenu:
 		t.app.Send(cmdToggleMenu)
+	case menuDevices:
+		t.app.Send(cmdToggleDevices)
+	case menuSkip:
+		t.app.Send(cmdToggleSkip)
 	case menuOpenConfig:
 		openPath(t.app.cfgPath)
 	case menuReload:

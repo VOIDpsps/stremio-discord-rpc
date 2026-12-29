@@ -304,11 +304,27 @@ const (
 	mDiagNoStatus
 	mDiagStatus
 	mDiagLastErr
+	mTrayDevices
+	mTraySkip
+	mDevicesOn
+	mStatusNoSession
+	mOnOtherDevice
+	mSkipIntro
+	mSkipRecap
+	mSkipCredits
 	numMsgs
 )
 
 var messages = map[string][numMsgs]string{
 	"pt-BR": {
+		mTrayDevices:        "Mostrar outros aparelhos (celular, TV)",
+		mTraySkip:           "Botão de pular abertura no Stremio",
+		mDevicesOn:          "O StremioRPC agora mostra também o que você assiste em outros aparelhos com a mesma conta do Stremio (celular, TV).\n\n• Abra o Stremio neste PC com a sua conta conectada pelo menos uma vez.\n• A sessão do Stremio fica guardada neste PC, criptografada pelo Windows para o seu usuário. Desligar esta opção apaga a sessão.\n• O StremioRPC passa a iniciar com o Windows e fica ativo mesmo com o Stremio fechado.",
+		mStatusNoSession:    "Outros aparelhos: abra o Stremio neste PC com a sua conta",
+		mOnOtherDevice:      "Assistindo em outro aparelho",
+		mSkipIntro:          "Pular abertura",
+		mSkipRecap:          "Pular recapitulação",
+		mSkipCredits:        "Pular créditos",
 		mPausedShort:        "Pausado",
 		mTrayResume:         "Retomar Rich Presence",
 		mTrayPause1h:        "Pausar por 1 hora",
@@ -383,6 +399,14 @@ var messages = map[string][numMsgs]string{
 		mDiagLastErr:        " · último erro do Discord: %s",
 	},
 	"en": {
+		mTrayDevices:        "Show other devices (phone, TV)",
+		mTraySkip:           "Skip intro button in Stremio",
+		mDevicesOn:          "StremioRPC now also shows what you watch on other devices signed in to the same Stremio account (phone, TV).\n\n• Open Stremio on this PC, signed in to your account, at least once.\n• Your Stremio session is stored on this PC, encrypted by Windows for your user. Turning this option off deletes it.\n• StremioRPC now starts with Windows and stays active even while Stremio is closed.",
+		mStatusNoSession:    "Other devices: open Stremio on this PC with your account",
+		mOnOtherDevice:      "Watching on another device",
+		mSkipIntro:          "Skip intro",
+		mSkipRecap:          "Skip recap",
+		mSkipCredits:        "Skip credits",
 		mPausedShort:        "Paused",
 		mTrayResume:         "Resume Rich Presence",
 		mTrayPause1h:        "Pause for 1 hour",
@@ -457,6 +481,14 @@ var messages = map[string][numMsgs]string{
 		mDiagLastErr:        " · last Discord error: %s",
 	},
 	"es": {
+		mTrayDevices:        "Mostrar otros dispositivos (móvil, TV)",
+		mTraySkip:           "Botón para saltar la intro en Stremio",
+		mDevicesOn:          "StremioRPC ahora también muestra lo que ves en otros dispositivos con la misma cuenta de Stremio (móvil, TV).\n\n• Abre Stremio en este PC con tu cuenta iniciada al menos una vez.\n• Tu sesión de Stremio se guarda en este PC, cifrada por Windows para tu usuario. Al desactivar esta opción se borra.\n• StremioRPC ahora se inicia con Windows y sigue activo aunque Stremio esté cerrado.",
+		mStatusNoSession:    "Otros dispositivos: abre Stremio en este PC con tu cuenta",
+		mOnOtherDevice:      "Viendo en otro dispositivo",
+		mSkipIntro:          "Saltar intro",
+		mSkipRecap:          "Saltar resumen",
+		mSkipCredits:        "Saltar créditos",
 		mPausedShort:        "En pausa",
 		mTrayResume:         "Reanudar Rich Presence",
 		mTrayPause1h:        "Pausar durante 1 hora",
@@ -531,6 +563,14 @@ var messages = map[string][numMsgs]string{
 		mDiagLastErr:        " · último error de Discord: %s",
 	},
 	"fr": {
+		mTrayDevices:        "Afficher les autres appareils (mobile, TV)",
+		mTraySkip:           "Bouton « Passer l'intro » dans Stremio",
+		mDevicesOn:          "StremioRPC affiche désormais aussi ce que vous regardez sur d'autres appareils connectés au même compte Stremio (mobile, TV).\n\n• Ouvrez Stremio sur ce PC, connecté à votre compte, au moins une fois.\n• Votre session Stremio est conservée sur ce PC, chiffrée par Windows pour votre utilisateur. Désactiver cette option la supprime.\n• StremioRPC démarre désormais avec Windows et reste actif même quand Stremio est fermé.",
+		mStatusNoSession:    "Autres appareils : ouvrez Stremio sur ce PC avec votre compte",
+		mOnOtherDevice:      "Regarde sur un autre appareil",
+		mSkipIntro:          "Passer l'intro",
+		mSkipRecap:          "Passer le récapitulatif",
+		mSkipCredits:        "Passer le générique",
 		mPausedShort:        "En pause",
 		mTrayResume:         "Reprendre la Rich Presence",
 		mTrayPause1h:        "Mettre en pause 1 heure",
@@ -605,6 +645,14 @@ var messages = map[string][numMsgs]string{
 		mDiagLastErr:        " · dernière erreur Discord : %s",
 	},
 	"de": {
+		mTrayDevices:        "Andere Geräte anzeigen (Handy, TV)",
+		mTraySkip:           "Intro-überspringen-Knopf in Stremio",
+		mDevicesOn:          "StremioRPC zeigt jetzt auch, was du auf anderen Geräten mit demselben Stremio-Konto ansiehst (Handy, TV).\n\n• Öffne Stremio auf diesem PC mindestens einmal, angemeldet mit deinem Konto.\n• Deine Stremio-Sitzung wird auf diesem PC gespeichert, von Windows für deinen Benutzer verschlüsselt. Beim Ausschalten dieser Option wird sie gelöscht.\n• StremioRPC startet jetzt mit Windows und bleibt aktiv, auch wenn Stremio geschlossen ist.",
+		mStatusNoSession:    "Andere Geräte: Öffne Stremio auf diesem PC mit deinem Konto",
+		mOnOtherDevice:      "Schaut auf einem anderen Gerät",
+		mSkipIntro:          "Intro überspringen",
+		mSkipRecap:          "Rückblick überspringen",
+		mSkipCredits:        "Abspann überspringen",
 		mPausedShort:        "Pausiert",
 		mTrayResume:         "Rich Presence fortsetzen",
 		mTrayPause1h:        "1 Stunde pausieren",
@@ -679,6 +727,14 @@ var messages = map[string][numMsgs]string{
 		mDiagLastErr:        " · letzter Discord-Fehler: %s",
 	},
 	"it": {
+		mTrayDevices:        "Mostra altri dispositivi (telefono, TV)",
+		mTraySkip:           "Pulsante Salta sigla in Stremio",
+		mDevicesOn:          "StremioRPC ora mostra anche ciò che guardi su altri dispositivi con lo stesso account Stremio (telefono, TV).\n\n• Apri Stremio su questo PC, con il tuo account connesso, almeno una volta.\n• La sessione di Stremio viene salvata su questo PC, cifrata da Windows per il tuo utente. Disattivando questa opzione viene eliminata.\n• StremioRPC ora si avvia con Windows e resta attivo anche quando Stremio è chiuso.",
+		mStatusNoSession:    "Altri dispositivi: apri Stremio su questo PC con il tuo account",
+		mOnOtherDevice:      "In visione su un altro dispositivo",
+		mSkipIntro:          "Salta sigla",
+		mSkipRecap:          "Salta riepilogo",
+		mSkipCredits:        "Salta titoli di coda",
 		mPausedShort:        "In pausa",
 		mTrayResume:         "Riprendi la Rich Presence",
 		mTrayPause1h:        "Metti in pausa per 1 ora",
@@ -753,6 +809,14 @@ var messages = map[string][numMsgs]string{
 		mDiagLastErr:        " · ultimo errore di Discord: %s",
 	},
 	"ja": {
+		mTrayDevices:        "他のデバイスを表示（スマホ、TV）",
+		mTraySkip:           "Stremioに「オープニングをスキップ」ボタンを表示",
+		mDevicesOn:          "同じStremioアカウントでサインインしている他のデバイス（スマホ、TV）で視聴中の作品も表示するようになりました。\n\n• このPCで、アカウントにサインインした状態のStremioを一度は開いてください。\n• Stremioのセッションは、Windowsがあなたのユーザー用に暗号化してこのPCに保存します。このオプションをオフにすると削除されます。\n• StremioRPCはWindowsと同時に起動し、Stremioを閉じても動作し続けます。",
+		mStatusNoSession:    "他のデバイス：このPCで自分のアカウントのStremioを開いてください",
+		mOnOtherDevice:      "他のデバイスで視聴中",
+		mSkipIntro:          "オープニングをスキップ",
+		mSkipRecap:          "あらすじをスキップ",
+		mSkipCredits:        "エンディングをスキップ",
 		mPausedShort:        "一時停止中",
 		mTrayResume:         "Rich Presence を再開",
 		mTrayPause1h:        "1時間停止",

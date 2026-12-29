@@ -90,6 +90,8 @@ Edit it and use **Reload settings** in the tray. No restart is needed, with thre
 | `poll_interval` | `5` | Safety read, in seconds (1–60) |
 | `tray_icon` | `true` | Tray icon |
 | `show_in_menu` | `true` | Shows "Browsing the catalog" / "Viewing details" |
+| `other_devices` | `false` | Also shows what you watch on other devices (see [Other devices](#other-devices)). Also in the tray |
+| `skip_button` | `false` | Skip intro / recap / credits button inside Stremio (see [Skip button](#skip-button)). Also in the tray |
 | `show_when_paused` | `true` | `false` hides the card while paused |
 | `clear_paused_after_min` | `0` | Hides it after N minutes paused (0 = never) |
 | `clear_menu_after_min` | `0` | Hides it after N minutes in the menu (0 = never) |
@@ -114,6 +116,23 @@ Edit it and use **Reload settings** in the tray. No restart is needed, with thre
 | `debug` | `false` | Detailed log |
 
 **TMDB key (optional):** create an account at themoviedb.org, go to *Settings → API* and copy the v3 key or the v4 read token.
+
+## Other devices
+
+Turn on **Show other devices (phone, TV)** in the tray to also show what you watch in Stremio on any device signed in to the same account, even with Stremio closed on the PC.
+
+- Open Stremio on this PC, signed in, once. Your Stremio session is then stored in `%LOCALAPPDATA%\StremioRPC\session.bin`, encrypted by Windows for your user. Turning the option off (or signing out in Stremio on the PC) deletes it.
+- The PC must be on, with Discord open. StremioRPC starts with Windows and stays active, in every `run_mode`.
+- It follows the position that Stremio syncs with your account: the card usually appears within half a minute and disappears about 10 seconds after you pause or leave.
+- Limits: Stremio syncs a pause, a resume and an exit in the same way, so the card is hidden while paused and can take up to 3 minutes to come back after a pause. The player on this PC always has priority.
+
+## Skip button
+
+Turn on **Skip intro button in Stremio** in the tray. During an opening, recap or credits, a button appears for 15 seconds in the player of Stremio on this PC.
+
+- The times come from [TheIntroDB](https://theintrodb.org) (series) and [AniSkip](https://api.aniskip.com/api-docs) (anime from Kitsu or MyAnimeList catalogs), both filled in by their communities: not every episode is there. These services receive the title ID and the episode number.
+- When Stremio has its own skip data for the episode, its button is used instead.
+- Needs `realtime` on.
 
 ## Troubleshooting
 
@@ -145,6 +164,8 @@ Version 2.1.1 went through an audit, reviewed again before 2.3.0, with automated
 | Addon with a malicious link | IDs validated (`tt` + digits, numeric anime IDs); images only `https://`; links always to IMDb/Kitsu/MAL/AniList/Stremio |
 | Template injection (`{name}` inside a title) | Single-pass substitution |
 | Huge responses (memory) | Limits: page list 1 MB, messages 8 MB, Cinemeta 16 MB, TMDB 1 MB, Discord 1 MB |
+| Stremio session (only with `other_devices`) | Encrypted with DPAPI for your Windows user, sent only to `api.strem.io` over HTTPS without following redirects, never logged; deleted when the option is turned off, on sign-out, if Stremio refuses it and by `uninstall.bat` |
+| Wrong or malicious skip times | Only numbers are used, checked against the length of the video; the button only moves the playback position, and only when you click it |
 | TMDB key in the log | Masked (`api_key=***`) in every error |
 | A fake Discord pipe posing as Discord (impersonation) | Pipe opened with `SECURITY_IDENTIFICATION`; pipe owner logged; optional strict mode |
 | Escalation through UAC | The app **never** runs as administrator. The elevated step only writes the registry and exits; an elevated process writes no file in the folder. If you open the app as admin, it refuses to run |
@@ -155,7 +176,7 @@ Version 2.1.1 went through an audit, reviewed again before 2.3.0, with automated
   It only listens on `127.0.0.1` (the network cannot reach it), and Chromium blocks connections from websites in the browser (Origin and Host checks).
   On a shared PC, prefer `--launch` over leaving the registry installed, and run `uninstall.bat` when you do not want the RPC.
 - **Another program posing as Discord:** by default, any program in your account that creates the `discord-ipc-0` pipe before Discord receives what you are watching (the pipe owner is logged). With `"strict_discord_pipe": true` the app only talks to known executables (Discord, PTB, Canary, Development, Vesktop and Legcord); other clients, such as arRPC, stop working.
-- **Malware already running in your account:** can read Stremio's files anyway, with or without this app.
+- **Malware already running in your account:** can read Stremio's files anyway, with or without this app. That includes the session stored by `other_devices`, which Windows decrypts for any program of your user.
 - **Unsigned executable:** Windows SmartScreen may warn you. Check the hash in the release's `SHA256SUMS.txt`, verify the build attestation (the `.exe` is built by GitHub Actions from this code) or build it yourself.
 
 ## Building

@@ -21,6 +21,8 @@ const (
 	cmdReloadConfig
 	cmdDiagnose
 	cmdQuit
+	cmdToggleDevices
+	cmdToggleSkip
 
 	// cmdSetLang+0 sets "auto"; cmdSetLang+1+i sets supportedLangs[i].
 	cmdSetLang command = 100
@@ -50,6 +52,7 @@ type Status struct {
 	PausedUntil time.Time `json:"paused_until,omitempty"`
 	Privacy     bool      `json:"privacy_mode"`
 	ShowInMenu  bool      `json:"show_in_menu"`
+	OtherDevice bool      `json:"other_device"` // the card shows another device
 	Route       string    `json:"route,omitempty"`
 	Summary     string    `json:"summary"`
 	LastError   string    `json:"last_error,omitempty"`
@@ -70,6 +73,17 @@ type App struct {
 	tmdb    *TMDBClient
 	tracker *Tracker
 
+	remote      *Remote  // other devices; nil when off
+	remoteTrack *Tracker // timestamps of the other device's playback
+	sessionAt   time.Time
+	remoteShown bool
+	restart     bool // the session must start over (other_devices changed)
+
+	skip      *SkipClient
+	skipRef   skipRef // episode in the player at the last read
+	skipVideo string
+	skipDur   float64
+
 	pausedUntil    time.Time
 	reanchor       *time.Timer // re-syncs Discord's clock while the video is paused
 	retry          *time.Timer // re-sends after Discord's rate limit window
@@ -86,7 +100,7 @@ type App struct {
 }
 
 func NewApp(cfg Config, cfgPath string) *App {
-	return &App{
+	a := &App{
 		cfgPath:   cfgPath,
 		dir:       filepath.Dir(cfgPath),
 		cfg:       cfg,
@@ -100,6 +114,12 @@ func NewApp(cfg Config, cfgPath string) *App {
 		retry:     stoppedTimer(),
 		metaReady: make(chan struct{}, 1),
 	}
+	a.remoteTrack = NewTracker()
+	a.skip = NewSkipClient(a.metaReady)
+	if cfg.OtherDevices {
+		a.remote = NewRemote(loadSession(), a.metaReady)
+	}
+	return a
 }
 
 func stoppedTimer() *time.Timer {
@@ -128,7 +148,8 @@ func (a *App) Send(c command) {
 }
 
 // Run is one session. It returns when Stremio closes (ended; quit=false),
-// or when the user quits / --stop is used (quit=true). ended may be nil.
+// when other_devices was switched (a.restart), or when the user quits /
+// --stop is used (quit=true). ended may be nil.
 func (a *App) Run(stop, ended <-chan struct{}) (quit bool) {
 	// Close the clients current at exit (apply() may have replaced them).
 	defer func() { a.discord.Close(); a.cdp.Close() }()
@@ -143,6 +164,11 @@ func (a *App) Run(stop, ended <-chan struct{}) (quit bool) {
 	// Events are coalesced: first one schedules a refresh 150 ms later and
 	// refreshes are at least 400 ms apart, however much the page pings.
 	events := newThrottle(150*time.Millisecond, 400*time.Millisecond)
+
+	if a.remote != nil {
+		a.remote.Start()
+		defer a.remote.Stop()
+	}
 
 	a.refresh()
 	for {
@@ -172,6 +198,9 @@ func (a *App) Run(stop, ended <-chan struct{}) (quit bool) {
 			if a.handle(c) {
 				return true
 			}
+			if a.restart {
+				return false
+			}
 			ticker.Reset(time.Duration(a.Config().PollInterval) * time.Second)
 		}
 	}
@@ -196,6 +225,18 @@ func (a *App) handle(c command) bool {
 		a.toggle(func(c *Config) *bool { return &c.Privacy.Enabled }, "modo privacidade")
 	case cmdToggleMenu:
 		a.toggle(func(c *Config) *bool { return &c.ShowInMenu }, "mostrar no menu")
+	case cmdToggleSkip:
+		a.toggle(func(c *Config) *bool { return &c.SkipButton }, "botão de pular abertura")
+	case cmdToggleDevices:
+		was := a.Config().OtherDevices
+		a.toggle(func(c *Config) *bool { return &c.OtherDevices }, "outros aparelhos")
+		if on := a.Config().OtherDevices; on != was {
+			a.otherDevicesChanged()
+			if on {
+				go notifyFn(T(mDevicesOn))
+			}
+			return false
+		}
 	case cmdReloadConfig:
 		cfg, err := loadConfig(a.cfgPath)
 		if err != nil {
@@ -273,10 +314,131 @@ func (a *App) apply(cfg Config) {
 		a.cdp = NewCDP(cfg.CDPPort, cfg.TrustedHosts)
 	}
 	setUILang(cfg.Language)
+	if cfg.OtherDevices != old.OtherDevices {
+		a.otherDevicesChanged()
+	}
 	if tmdbConfig(&cfg) != tmdbConfig(&old) {
 		a.tmdb = NewTMDB(tmdbConfig(&cfg))
 		if a.tmdb != nil {
 			a.tmdb.notify = a.metaReady
+		}
+	}
+}
+
+// otherDevicesChanged applies the new other_devices value outside this
+// session (stored key, start with Windows) and asks for a new session,
+// since the setting decides whether StremioRPC outlives Stremio.
+func (a *App) otherDevicesChanged() {
+	cfg := a.Config()
+	syncOtherDevices(&cfg)
+	a.restart = true
+}
+
+// syncOtherDevices makes the stored session and the start with Windows match
+// the setting. In the auto/always modes install.bat owns the latter.
+func syncOtherDevices(cfg *Config) {
+	if !cfg.OtherDevices {
+		if err := deleteSession(); err != nil {
+			logf("não foi possível apagar a sessão guardada: %v", err)
+		}
+	}
+	if cfg.RunMode == "launch" {
+		if err := autostartFn(cfg.OtherDevices); err != nil && !errors.Is(err, errUnsupported) {
+			logf("iniciar com o Windows (%v): %v", cfg.OtherDevices, err)
+		}
+	}
+}
+
+// captureSession keeps the stored session equal to the one signed in to
+// Stremio on this PC (checked when Stremio opens and once a minute).
+func (a *App) captureSession(now time.Time) {
+	if a.remote == nil || now.Sub(a.sessionAt) < time.Minute {
+		return
+	}
+	a.sessionAt = now
+	var s struct{ State, Key string }
+	if err := a.cdp.Evaluate(sessionJS, &s); err != nil {
+		debugf("sessão do Stremio: %v", err)
+		return
+	}
+	switch {
+	case s.State == "in" && validSessionKey(s.Key):
+		if a.remote.SetKey(s.Key) {
+			if err := saveSession(s.Key); err != nil {
+				logf("não foi possível guardar a sessão do Stremio: %v", err)
+				return
+			}
+			logf("outros aparelhos: conta do Stremio conectada")
+		}
+	case s.State == "out":
+		if a.remote.SetKey("") {
+			logf("outros aparelhos: conta do Stremio desconectada")
+		}
+		if err := deleteSession(); err != nil {
+			logf("não foi possível apagar a sessão guardada: %v", err)
+		}
+	}
+}
+
+// remoteActivity is the card for what another device plays, or nil.
+func (a *App) remoteActivity(cfg *Config, now time.Time) *Activity {
+	if a.remote == nil {
+		return nil
+	}
+	st, since := a.remote.Current(now)
+	if st == nil {
+		a.remoteTrack.reset()
+		return nil
+	}
+	sanitizeState(st)
+	if st.ID == "" {
+		return nil
+	}
+	a.meta.enrich(st)
+	a.tmdb.localize(st)
+	sanitizeState(st)
+	a.remoteTrack.sessionStart = since
+	act := BuildPlayer(cfg, st, a.remoteTrack, now)
+	if act != nil && act.Assets.SmallImage != "" && cfg.Text.Playing == "" {
+		act.Assets.SmallText = msgIn(resolveLang(cfg.Language), mOnOtherDevice)
+	}
+	return act
+}
+
+// skipJS hands hook.js the segments of the episode in the player.
+func (a *App) skipJS(cfg *Config) string {
+	var segs []skipSegment
+	if cfg.SkipButton && a.skipVideo != "" {
+		segs = a.skip.Get(a.skipRef, a.skipDur)
+	}
+	return skipCall(a.skipVideo, segs, resolveLang(cfg.Language))
+}
+
+// noteEpisode remembers what is in the player for the next skipJS.
+func (a *App) noteEpisode(cfg *Config, st *PlayerState) {
+	ref, ok := skipRefFor(st)
+	if !ok || !cfg.SkipButton {
+		a.skipVideo = ""
+		return
+	}
+	a.skipRef, a.skipVideo, a.skipDur = ref, st.VideoID, st.Duration
+	if st.DurationEstimated {
+		a.skipDur = 0
+	}
+	a.skip.Get(ref, a.skipDur) // start the lookup now
+}
+
+// send delivers the activity to Discord.
+func (a *App) send(act *Activity) {
+	switch err := a.discord.Set(act); {
+	case err == nil:
+		a.lastDiscordErr = ""
+	case errors.Is(err, errRateLimited):
+		a.retry.Reset(a.discord.RetryIn()) // the latest activity goes out then
+	default:
+		if msg := err.Error(); msg != a.lastDiscordErr {
+			logf("Discord: %v", err) // deduplicated: repeats only when the reason changes
+			a.lastDiscordErr = msg
 		}
 	}
 }
@@ -287,13 +449,14 @@ func (a *App) refresh() {
 
 	if now.Before(a.pausedUntil) {
 		a.discord.Close()
+		a.remoteShown = false
 		a.setStatus(cfg, nil, T(mStatusPausedUntil, a.pausedUntil.Format("15:04")))
 		return
 	}
 
 	expr := collectJS
 	if cfg.Realtime {
-		expr = hookSource(cfg.TrustedHosts) + ";\n" + collectJS
+		expr = hookSource(cfg.TrustedHosts) + ";\n" + a.skipJS(&cfg) + collectJS
 	}
 	var st PlayerState
 	// Evaluate refuses (without running anything) when the browser reports
@@ -308,7 +471,7 @@ func (a *App) refresh() {
 		// session down (the card would blink and the timer restart). Only
 		// give up after 3 failures in a row — or at once when the tab shows
 		// a page that is not Stremio.
-		if a.stremioUp && a.failures < 3 && !errors.As(err, &untrusted) {
+		if a.stremioUp && a.failures < 3 && !errors.As(err, &untrusted) && !(cfg.OtherDevices && stremioGone()) {
 			debugf("falha temporária ao ler o Stremio (%d/3): %v", a.failures, err)
 			return
 		}
@@ -320,9 +483,25 @@ func (a *App) refresh() {
 		}
 		a.stremioUp = false
 		a.tracker.stremioClosed()
+		a.reanchor.Stop()
+		a.skipVideo, a.sessionAt = "", time.Time{}
+		waiting := T(mStatusWaiting)
+		if a.remote != nil {
+			a.remote.SetLocal(false, "")
+			if act := a.remoteActivity(&cfg, now); act != nil {
+				a.send(act)
+				a.remoteShown = true
+				a.setStatus(cfg, nil, summarizePlaying(act, a.discord))
+				return
+			}
+			if !a.remote.HasSession() {
+				waiting = T(mStatusNoSession)
+			}
+		}
+		a.remoteShown = false
 		// Nothing to show: drop the Discord connection so the card goes away.
 		a.discord.Close()
-		a.setStatus(cfg, nil, T(mStatusWaiting))
+		a.setStatus(cfg, nil, waiting)
 		return
 	}
 	a.failures = 0
@@ -343,24 +522,30 @@ func (a *App) refresh() {
 		a.stremioUp, a.lastErr = true, ""
 	}
 
+	a.captureSession(now)
 	act := a.build(&cfg, &st, now)
-	switch err := a.discord.Set(act); {
-	case err == nil:
-		a.lastDiscordErr = ""
-	case errors.Is(err, errRateLimited):
-		a.retry.Reset(a.discord.RetryIn()) // the latest activity goes out then
-	default:
-		if msg := err.Error(); msg != a.lastDiscordErr {
-			logf("Discord: %v", err) // deduplicated: repeats only when the reason changes
-			a.lastDiscordErr = msg
+	a.noteEpisode(&cfg, &st)
+	a.remoteShown = false
+	if a.remote != nil {
+		local := st.Route == "player" && st.ID != ""
+		a.remote.SetLocal(local, st.ID)
+		if !local {
+			if other := a.remoteActivity(&cfg, now); other != nil {
+				act, a.remoteShown = other, true
+			}
 		}
 	}
+	a.send(act)
 	// Paused with a position clock: Discord keeps counting on its own, so
 	// come back in 10 s (if no poll came first) to pull it back.
 	if act != nil && act.Timestamps != nil && !a.tracker.pausedSince.IsZero() {
 		a.reanchor.Reset(10 * time.Second)
 	} else {
 		a.reanchor.Stop()
+	}
+	if a.remoteShown {
+		a.setStatus(cfg, &st, summarizePlaying(act, a.discord))
+		return
 	}
 	a.setStatus(cfg, &st, summarize(&st, act, a.discord))
 }
@@ -403,13 +588,20 @@ func summarize(st *PlayerState, act *Activity, d *Discord) string {
 	case act == nil:
 		return T(mStatusHidden)
 	case st.Route == "player":
-		s := act.Details
-		if act.State != "" {
-			s += " · " + act.State
-		}
-		return s
+		return summarizePlaying(act, d)
 	}
 	return T(mStatusMenu)
+}
+
+func summarizePlaying(act *Activity, d *Discord) string {
+	if !d.Connected() {
+		return T(mStatusNoDiscord)
+	}
+	s := act.Details
+	if act.State != "" {
+		s += " · " + act.State
+	}
+	return s
 }
 
 func (a *App) setStatus(cfg Config, st *PlayerState, summary string) {
@@ -422,6 +614,7 @@ func (a *App) setStatus(cfg Config, st *PlayerState, summary string) {
 		PausedByYou: time.Now().Before(a.pausedUntil),
 		Privacy:     cfg.Privacy.Enabled,
 		ShowInMenu:  cfg.ShowInMenu,
+		OtherDevice: a.remoteShown,
 		Summary:     summary,
 		LastError:   a.discord.LastError,
 		Activity:    a.discord.LastActivity,

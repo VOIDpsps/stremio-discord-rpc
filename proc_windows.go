@@ -55,6 +55,8 @@ func findStremioProcess() uint32 {
 	return 0
 }
 
+func stremioNotRunning() bool { return findStremioProcess() == 0 }
+
 // processExitChan is closed when the process exits. It waits on the
 // process handle (no polling, no CPU) when possible.
 func processExitChan(pid uint32) <-chan struct{} {

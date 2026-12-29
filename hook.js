@@ -3,7 +3,7 @@
 // __stremioRPC binding only when something visible changes: route, video,
 // play/pause or a seek (> 5 s jump). That turns polling into instant updates.
 (() => {
-  const VERSION = 5;
+  const VERSION = 6;
   // Replaced by the app with config.trusted_hosts. The hook does nothing on
   // pages that are not Stremio's UI (it is registered for every document).
   const TRUSTED = /*TRUSTED*/[];
@@ -20,6 +20,7 @@
   const prev = window.__srpc;
   if (prev && prev.v === VERSION) return;
   if (prev && prev.timer) clearInterval(prev.timer);
+  if (prev && prev.setSkip) prev.setSkip(null);
 
   const S = (window.__srpc = { v: VERSION, timer: 0, paused: null, sig: '', lastTime: null, lastMoveAt: 0, seeks: 0 });
   const PAUSE_AFTER_MS = 2500;
@@ -35,7 +36,56 @@
   };
   const route = () => (location.hash || '').replace(/^#\/?/, '').split(/[/?]/)[0] || 'board';
 
+  // ---- "Skip intro" button -------------------------------------------------
+  // The app sends the segments of the current video; the button shows for
+  // the first seconds inside one of them. Only in Stremio's desktop shell,
+  // whose player takes the same seek message Stremio itself sends.
+  const SKIP_SHOW_MS = 15000;
+  const shell = () => {
+    const w = window.chrome && window.chrome.webview;
+    return w && typeof w.postMessage === 'function' ? w : null;
+  };
+  let skip = null, skipRaw = '', skipSeg = null, skipSince = 0, skipBtn = null;
+  const hideSkip = () => { if (skipBtn) { skipBtn.remove(); skipBtn = null; } };
+  S.setSkip = (data) => {
+    const raw = JSON.stringify(data);
+    if (raw === skipRaw) return;
+    skipRaw = raw; skip = data; skipSeg = null;
+    hideSkip();
+  };
+  const showSkip = (label, targetMs) => {
+    if (skipBtn) return;
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.style.cssText = 'position:fixed;right:3rem;bottom:9rem;z-index:2147483000;padding:0 1.75rem;height:3.5rem;' +
+      'border:0;border-radius:1.75rem;font:600 1.1rem PlusJakartaSans,Segoe UI,sans-serif;color:#fff;' +
+      'background:rgba(15,13,32,.85);box-shadow:0 .5rem 1.5rem rgba(0,0,0,.4);cursor:pointer';
+    // The player pauses on clicks and presses that reach it.
+    for (const ev of ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'dblclick']) {
+      b.addEventListener(ev, (e) => e.stopPropagation());
+    }
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const w = shell();
+      if (w) w.postMessage(JSON.stringify({ id: 0, type: 6, args: ['mpv-set-prop', ['time-pos', targetMs / 1000]] }));
+      skipSince = -Infinity; // used: stay hidden until this segment is left
+      hideSkip();
+    });
+    (document.fullscreenElement || document.body).appendChild(b);
+    skipBtn = b;
+  };
+  const updateSkip = (p, vid, t, duration, now) => {
+    const own = p.introOutro; // Stremio's own data: its button has priority
+    if (!skip || skip.video !== vid || !shell() || (own && (own.intro || own.outro))) { hideSkip(); return; }
+    const end = (s) => s.end || duration;
+    const seg = skip.segs.find((s) => t >= s.start && t < end(s) - 2000) || null;
+    if (seg !== skipSeg) { skipSeg = seg; skipSince = now; hideSkip(); }
+    if (seg && now - skipSince < SKIP_SHOW_MS) showSkip(skip.labels[seg.type], end(seg));
+    else hideSkip();
+  };
+
   window.addEventListener('hashchange', () => {
+    hideSkip();
     S.lastTime = null; S.paused = null; S.sig = '';
     ping('route');
   });
@@ -43,7 +93,7 @@
   let busy = false;
   S.timer = setInterval(async () => {
     if (busy) return;
-    if (route() !== 'player') { S.paused = null; S.lastTime = null; return; }
+    if (route() !== 'player') { S.paused = null; S.lastTime = null; hideSkip(); return; }
     const a = api();
     if (!a) return;
     busy = true;
@@ -68,6 +118,7 @@
       S.paused = paused;
       const sig = vid + '|' + paused + '|' + S.seeks;
       if (sig !== S.sig) { S.sig = sig; ping('player'); }
+      if (skip) updateSkip(p, vid, t, Number(st.duration) || 0, now);
       S.lastError = '';
     } catch (e) {
       S.lastError = String((e && e.message) || e).slice(0, 200); // surfaced by collect.js

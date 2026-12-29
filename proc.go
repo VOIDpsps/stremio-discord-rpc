@@ -10,4 +10,5 @@ var (
 	stopSignalFn     = stopSignal
 	stremioPollEvery = 3 * time.Second
 	notifyFn         = notify
+	stremioGone      = stremioNotRunning
 )

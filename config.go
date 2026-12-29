@@ -45,6 +45,15 @@ type Config struct {
 	ShowEpisodeThumb    bool `json:"show_episode_thumbnail"`
 	ShowEpisodeProgress bool `json:"show_episode_progress"`
 
+	// Show what other devices signed in to the same Stremio account (phone,
+	// TV) are playing. Stores the session key, encrypted by Windows, and
+	// keeps StremioRPC running with Windows in every run_mode.
+	OtherDevices bool `json:"other_devices"`
+
+	// "Skip intro" button inside Stremio's player. Looks episodes up in
+	// TheIntroDB / AniSkip (they receive the title id and episode number).
+	SkipButton bool `json:"skip_button"`
+
 	// Clear the presence after this many minutes paused / idle in the menu
 	// (0 = never).
 	ClearPausedAfterMin int `json:"clear_paused_after_min"`

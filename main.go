@@ -17,7 +17,7 @@ import (
 const appName = "StremioRPC"
 
 var (
-	version = "2.5.1"
+	version = "2.6.0"
 	debugOn atomic.Bool // read by several goroutines (CDP, diagnostics)
 	logPath string      // the log file actually in use (tray "Abrir log")
 	logger  = log.New(os.Stderr, "", log.LstdFlags)
@@ -166,6 +166,7 @@ func installFlow(cfg Config, elevated, step bool) {
 			notify(T(mInstallNoAdmin))
 			return
 		}
+		syncOtherDevices(&cfg) // the launch install removed the start with Windows
 		self, _ := os.Executable()
 		n, err := replaceStremioShortcuts(self, false)
 		if err != nil {
@@ -207,6 +208,9 @@ func uninstallFlow(elevated, step bool) {
 		shortcutsLeft = true // restored only by a non-elevated uninstall
 	}
 	if !step && !elevated {
+		if err := deleteSession(); err != nil {
+			logf("não foi possível apagar a sessão guardada: %v", err)
+		}
 		removeShortcuts()
 		self, _ := os.Executable()
 		if n, err := restoreStremioShortcuts(self); err != nil {
@@ -249,11 +253,18 @@ func runIn(cfg *Config, cfgPath string) {
 	stop := stopSignalFn()
 
 	// The mode is fixed for this process: config edits apply to the next
-	// session's settings but never switch the lifecycle mid-run.
+	// session's settings but never switch the lifecycle mid-run. Only
+	// other_devices does: while it is on, StremioRPC outlives Stremio.
 	mode := cfg.RunMode
-	if mode == "always" {
-		runSession(cfg, cfgPath, stop, nil)
-		return
+	reload := func() {
+		// Re-read the config each session so edits apply on the next open.
+		if c, err := loadConfig(cfgPath); err == nil {
+			cfg = &c
+		} else {
+			logf("config.json inválido (%v) — mantendo a configuração anterior", err)
+		}
+		debugOn.Store(cfg.Debug || debugOn.Load())
+		setUILang(cfg.Language)
 	}
 
 	// "auto": idle until Stremio opens, active while it is open, idle
@@ -263,7 +274,27 @@ func runIn(cfg *Config, cfgPath string) {
 	if mode == "launch" {
 		deadline = time.Now().Add(90 * time.Second)
 	}
+	restarted := func() {
+		reload()
+		if mode == "launch" {
+			deadline = time.Now() // go on only if Stremio is open right now
+		}
+	}
 	for {
+		if cfg.OtherDevices {
+			// --from-launch forces the mode in memory only: what this
+			// session saves must start from the file.
+			reload()
+			syncOtherDevices(cfg)
+		}
+		if mode == "always" || cfg.OtherDevices {
+			quit, restart := runSession(cfg, cfgPath, stop, nil)
+			if quit || !restart {
+				return
+			}
+			restarted()
+			continue
+		}
 		pid := waitForStremio(stop, deadline)
 		if pid == 0 {
 			if !deadline.IsZero() {
@@ -271,16 +302,16 @@ func runIn(cfg *Config, cfgPath string) {
 			}
 			return
 		}
-		// Re-read the config each session so edits apply on the next open.
-		if c, err := loadConfig(cfgPath); err == nil {
-			cfg = &c
-		} else {
-			logf("config.json inválido (%v) — mantendo a configuração anterior", err)
+		reload()
+		if cfg.OtherDevices {
+			continue
 		}
-		debugOn.Store(cfg.Debug || debugOn.Load())
-		setUILang(cfg.Language)
 		logf("Stremio aberto (pid %d) — ativando", pid)
-		quit := runSession(cfg, cfgPath, stop, processExited(pid))
+		quit, restart := runSession(cfg, cfgPath, stop, processExited(pid))
+		if restart && !quit {
+			restarted()
+			continue
+		}
 		if quit || mode == "launch" {
 			if mode == "launch" && !quit {
 				logf("Stremio fechado — encerrando (modo atalho)")
@@ -294,8 +325,8 @@ func runIn(cfg *Config, cfgPath string) {
 }
 
 // runSession runs the full app (tray, DevTools, Discord) until Stremio
-// closes or the user quits.
-func runSession(cfg *Config, cfgPath string, stop, ended <-chan struct{}) (quit bool) {
+// closes, the user quits or the session has to start over (restart).
+func runSession(cfg *Config, cfgPath string, stop, ended <-chan struct{}) (quit, restart bool) {
 	app := NewApp(*cfg, cfgPath)
 	var tray *Tray
 	if cfg.TrayIcon {
@@ -303,7 +334,7 @@ func runSession(cfg *Config, cfgPath string, stop, ended <-chan struct{}) (quit 
 	}
 	quit = app.Run(stop, ended)
 	tray.Close()
-	return quit
+	return quit, app.restart
 }
 
 // waitForStremio checks the process list every 3 s (a cheap snapshot, no
