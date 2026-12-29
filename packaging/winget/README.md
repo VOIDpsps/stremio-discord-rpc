@@ -7,8 +7,8 @@
 The automation can only update a package that already exists in [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs), so the first version is a manual pull request:
 
 1. Fork `microsoft/winget-pkgs`.
-2. Copy the three files from `packaging/winget/2.6.0/` to `manifests/v/VOIDpsps/StremioRPC/2.6.0/` in your fork.
-3. Optional check on Windows: `winget validate --manifest manifests\v\VOIDpsps\StremioRPC\2.6.0` and `winget install --manifest manifests\v\VOIDpsps\StremioRPC\2.6.0`.
+2. Copy the three files from `packaging/winget/2.6.1/` to `manifests/v/VOIDpsps/StremioRPC/2.6.1/` in your fork.
+3. Optional check on Windows: `winget validate --manifest manifests\v\VOIDpsps\StremioRPC\2.6.1` and `winget install --manifest manifests\v\VOIDpsps\StremioRPC\2.6.1`.
 4. Open the pull request and follow the bot's checks until a moderator merges it.
 
 ## Later versions (automatic)

@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
 PackageIdentifier: VOIDpsps.StremioRPC
-PackageVersion: 2.6.0
+PackageVersion: 2.6.1
 PackageLocale: en-US
 Publisher: VOIDpsps
 PublisherUrl: https://github.com/VOIDpsps
@@ -20,6 +20,6 @@ Tags:
   - discord-rich-presence
   - rich-presence
   - stremio
-ReleaseNotesUrl: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.6.0
+ReleaseNotesUrl: https://github.com/VOIDpsps/stremio-discord-rpc/releases/tag/v2.6.1
 ManifestType: defaultLocale
 ManifestVersion: 1.9.0
