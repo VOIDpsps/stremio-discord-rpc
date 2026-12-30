@@ -84,7 +84,7 @@ Edite e use **Recarregar configurações** na bandeja. Não precisa reiniciar, c
 | Chave | Padrão | Descrição |
 |---|---|---|
 | `language` | `auto` | Idioma do card e da interface: `auto` (o do Windows), `pt-BR`, `en`, `es`, `fr`, `de`, `it` ou `ja`. Também dá para trocar em **Idioma** na bandeja |
-| `client_id` | `1587195248851943476` | Application ID do Discord (o nome do app aparece como "Assistindo **Stremio**"). O ID usado antes da 2.3.0, do projeto original, é trocado automaticamente |
+| `client_id` | `1587195248851943476` | Application ID do Discord (o nome do app aparece como "Assistindo **StremioRPC**"). O ID usado antes da 2.3.0, do projeto original, é trocado automaticamente |
 | `cdp_port` | `9339` | Porta do DevTools. Se mudar, rode `install.bat` de novo |
 | `run_mode` | `launch` | `launch` (os atalhos do Stremio abrem o StremioRPC junto; nada em segundo plano), `auto` (inicia com o Windows e espera o Stremio abrir) ou `always`. Ao mudar, rode `uninstall.bat` e depois `install.bat` |
 | `paused_timer` | `text` | Pausado (o Discord não deixa parar o relógio nem congelar a barra no meio): `text` (a posição vai escrita no card e o relógio conta o tempo desde a pausa), `frozen` (também escrita, com a barra parada e cheia, terminando na posição), `clock` (a barra fica perto da posição e volta a cada 8–10 s) ou `none` |

@@ -84,7 +84,7 @@ Edit it and use **Reload settings** in the tray. No restart is needed, with thre
 | Key | Default | Description |
 |---|---|---|
 | `language` | `auto` | Language of the card and the interface: `auto` (the Windows language), `pt-BR`, `en`, `es`, `fr`, `de`, `it` or `ja`. Can also be changed under **Language** in the tray |
-| `client_id` | `1587195248851943476` | Discord Application ID (the app name shows as "Watching **Stremio**"). The ID used before 2.3.0, from the original project, is replaced automatically |
+| `client_id` | `1587195248851943476` | Discord Application ID (the app name shows as "Watching **StremioRPC**"). The ID used before 2.3.0, from the original project, is replaced automatically |
 | `cdp_port` | `9339` | DevTools port. If you change it, run `install.bat` again |
 | `run_mode` | `launch` | `launch` (Stremio's shortcuts open StremioRPC too; nothing in the background), `auto` (starts with Windows and waits for Stremio) or `always`. After changing it, run `uninstall.bat` and then `install.bat` |
 | `paused_timer` | `text` | While paused (Discord cannot stop its clock or freeze the bar halfway): `text` (the position is written on the card and the clock counts the time since the pause), `frozen` (also written, with a still, full bar that ends at the position), `clock` (the bar stays near the position, jumping back every 8–10 s) or `none` |
